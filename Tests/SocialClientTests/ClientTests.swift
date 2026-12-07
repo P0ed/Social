@@ -32,7 +32,7 @@ import SocialShared
 		let exported = try identity.text()
 		let json = try #require(JSONSerialization.jsonObject(with: Wire.encoder().encode(identity)) as? [String: Any])
 		#expect(json["server"] == nil)
-		#expect(ServerSettings.load(defaults: defaults).isEmpty)
+		#expect(ServerSettings.load(defaults: defaults) == "http://100.120.253.83:8080")
 		for address in ["HTTP://SOCIAL.test:8080/", "http://192.168.1.10:8080", "http://social.local:8080"] {
 			let saved = try ServerSettings.save(address, defaults: defaults)
 			#expect(ServerSettings.load(defaults: defaults) == saved)
@@ -48,7 +48,7 @@ import SocialShared
 		}
 		#expect(ServerSettings.load(defaults: defaults) == "http://social.local:8080")
 		ServerSettings.remove(defaults: defaults)
-		#expect(ServerSettings.load(defaults: defaults).isEmpty)
+		#expect(ServerSettings.load(defaults: defaults) == "http://100.120.253.83:8080")
 	}
 
 	@Test func connectionRefusedExplainsTheMissingServerPort() async throws {

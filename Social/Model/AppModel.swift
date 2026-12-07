@@ -275,7 +275,7 @@ final class AppModel {
 			// Clear both active and replacement keys after the disk cleanup succeeds.
 			try IdentityVault.removeAll()
 			ServerSettings.remove()
-			serverURL = ""
+			serverURL = ServerSettings.load()
 			identity = nil
 			me = nil
 			feed = []

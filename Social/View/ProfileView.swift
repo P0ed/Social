@@ -71,11 +71,18 @@ struct ProfileView: View {
 					Section {
 						Text("@\(shown.username)")
 					}
-					Section("Server") { ServerControls() }
-					Section { AccountKeyControls() }
-					Section { Button("Import account key") { importing = true } }
-					Section { RecoveryControls() }
-					Section { RemoveAccountControls() }
+					Section("Server") {
+						ServerControls()
+					}
+					Section {
+						Button("Import account key") { importing = true }
+						AccountKeyControls()
+					}
+					Section {
+						Text("For help recovering your account, email [poed@me.com](mailto:poed@me.com).")
+							.font(.caption).foregroundStyle(.secondary)
+						RemoveAccountControls()
+					}
 				}
 				.navigationTitle("Account").toolbar { Button("Done") { settings = false } }
 				.sheet(isPresented: $importing) { ImportKeyView() }

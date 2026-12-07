@@ -249,7 +249,7 @@ private func failure(_ code: String, _ operation: () async throws -> Void) async
 		let port = Int.random(in: 40_000...59_999), origin = "http://127.0.0.1:\(port)"
 		let auth = Authentication(database: f.database)
 		let server = try await HTTPServer.start(
-			router: Router(database: f.database, auth: auth, images: f.images), port: port)
+			router: Router(database: f.database, auth: auth, images: f.images), host: "127.0.0.1", port: port)
 		do {
 			let pending = try IdentityVault.generate(username: "alice")
 			do {
@@ -276,8 +276,8 @@ private func failure(_ code: String, _ operation: () async throws -> Void) async
 	@Test func clientCanChangeServerURLWithoutChangingIdentity() async throws {
 		let f = try Fixture()
 		defer { f.cleanup() }
-		let first = try await HTTPServer.start(router: f.router, port: 0)
-		let second = try await HTTPServer.start(router: f.router, port: 0)
+		let first = try await HTTPServer.start(router: f.router, host: "127.0.0.1", port: 0)
+		let second = try await HTTPServer.start(router: f.router, host: "127.0.0.1", port: 0)
 		do {
 			let originalURL = "http://127.0.0.1:\(first.port!)"
 			let changedURL = "http://127.0.0.1:\(second.port!)"
@@ -317,7 +317,7 @@ private func failure(_ code: String, _ operation: () async throws -> Void) async
 		let port = Int.random(in: 40_000...59_999), origin = "http://127.0.0.1:\(port)"
 		let auth = Authentication(database: f.database)
 		let router = Router(database: f.database, auth: auth, images: f.images)
-		let server = try await HTTPServer.start(router: router, port: port)
+		let server = try await HTTPServer.start(router: router, host: "127.0.0.1", port: port)
 		let pending = try IdentityVault.generate(username: "alice")
 		let registration = try APIClient(server: origin, identity: pending)
 		let session = try await registration.authenticate(operation: .register)
@@ -331,7 +331,7 @@ private func failure(_ code: String, _ operation: () async throws -> Void) async
 		try await server.stop()
 		let freshAuth = Authentication(database: f.database)
 		let restarted = try await HTTPServer.start(
-			router: Router(database: f.database, auth: freshAuth, images: f.images), port: port)
+			router: Router(database: f.database, auth: freshAuth, images: f.images), host: "127.0.0.1", port: port)
 		do {
 			let feed: Page<Post> = try await client.request("/v1/feed")
 			#expect(feed.items.first?.id == post.id)
@@ -384,12 +384,13 @@ private func failure(_ code: String, _ operation: () async throws -> Void) async
 				String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
 			)
 		}
-		func serve(_ path: URL) async throws -> Process {
+		func serve(_ path: URL, explicitCommand: Bool = false) async throws -> Process {
 			let process = Process()
 			process.executableURL = binary
-			process.arguments = [
-				"serve", "--data", path.path, "--host", "127.0.0.1", "--port", String(port),
-			]
+			process.arguments =
+				(explicitCommand ? ["serve"] : []) + [
+					"--data", path.path, "--host", "127.0.0.1", "--port", String(port),
+				]
 			process.standardOutput = FileHandle.nullDevice
 			process.standardError = FileHandle.nullDevice
 			try process.run()
@@ -437,7 +438,7 @@ private func failure(_ code: String, _ operation: () async throws -> Void) async
 			replacement.publicKey.rawRepresentation.base64EncodedString(),
 		])
 		#expect(reset.0 == 0)
-		let restored = try await serve(backup)
+		let restored = try await serve(backup, explicitCommand: true)
 		defer {
 			if restored.isRunning {
 				restored.terminate()
@@ -481,7 +482,7 @@ private func failure(_ code: String, _ operation: () async throws -> Void) async
 	@Test func realHTTPTransportLimitsAndJSONErrors() async throws {
 		let f = try Fixture()
 		defer { f.cleanup() }
-		let server = try await HTTPServer.start(router: f.router, port: 0, uploadLimit: 1_024)
+		let server = try await HTTPServer.start(router: f.router, host: "127.0.0.1", port: 0, uploadLimit: 1_024)
 		let url = URL(string: "http://127.0.0.1:\(server.port!)/v1/feed")!
 		let (data, response) = try await URLSession.shared.data(from: url)
 		#expect((response as? HTTPURLResponse)?.statusCode == 401)

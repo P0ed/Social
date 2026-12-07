@@ -10,14 +10,13 @@ struct WelcomeView: View {
 	var body: some View {
 		NavigationStack {
 			Form {
-				Section {
-					Image(systemName: "star.fill").font(.system(size: 48))
+				Section("Server") {
+					Image(systemName: "star.fill").font(.system(size: 64))
 						.foregroundStyle(.socialistRed).frame(maxWidth: .infinity).padding()
-					Text("A small place for your people.").font(.title2.bold())
-					Text("Connect to your private server, follow friends, and share a photo.")
-						.foregroundStyle(.secondary)
+
+					ServerControls()
 				}
-				Section("Server") { ServerControls() }
+
 				if let identity = model.identity {
 					Section("Finish creating @\(identity.username)") {
 						Text(
@@ -32,19 +31,26 @@ struct WelcomeView: View {
 								.disabled(model.busy || !Limits.validUsername(username))
 						}
 					}
-					Section { AccountKeyControls() }
+					Section {
+						AccountKeyControls()
+					}
 				} else {
 					Section("Create an account") {
 						TextField("Username", text: $username).textInputAutocapitalization(.never)
 							.autocorrectionDisabled()
 						Text("3–30 lowercase letters, digits, or underscores. Your username is permanent.")
 							.font(.caption).foregroundStyle(.secondary)
-						Button("Create account") { Task { await model.register(username: username) } }
-							.disabled(model.busy || !Limits.validUsername(username) || model.serverURL.isEmpty)
+						Button("Create account") {
+							Task { await model.register(username: username) }
+						}
+						.disabled(model.busy || !Limits.validUsername(username) || model.serverURL.isEmpty)
 					}
 				}
-				Section { Button("Import account key") { importing = true } }
-				Section { RecoveryControls() }
+				Section {
+					Button("Import account key") { importing = true }
+					Text("For help recovering your account, email [poed@me.com](mailto:poed@me.com).")
+						.font(.caption).foregroundStyle(.secondary)
+				}
 				if model.busy {
 					ProgressView("Connecting…")
 				}

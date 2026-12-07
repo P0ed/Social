@@ -18,18 +18,23 @@ import SocialServerCore
 	}
 
 	static func run() async throws {
-		let args = Array(CommandLine.arguments.dropFirst())
-		if args.isEmpty || args == ["--help"] {
+		var args = Array(CommandLine.arguments.dropFirst())
+		if args == ["--help"] || args == ["serve", "--help"] {
 			print(
 				"""
-				social-server serve --data PATH [--host 127.0.0.1] [--port 8080] [--upload-mib 64]
+				social-server [serve] [--data PATH] [--host \(ServerDefaults.host)] [--port \(ServerDefaults.port)] [--upload-mib 64]
 				social-server reset-key --data PATH --username NAME --public-key BASE64
 				social-server backup --data PATH --to NEW_DIRECTORY
-				Maintenance commands require the server to be stopped. Use http://127.0.0.1:8080 in the client for local testing.
-				For direct Tailscale access, set --host to the Mac's Tailscale IP and include :8080 in the client URL.
+				With no arguments, starts the server using these defaults.
+				The default data directory is ~/Library/Application Support/SocialServer.
+				Maintenance commands require the server to be stopped. The app defaults to \(ServerDefaults.url).
+				For loopback testing, set --host 127.0.0.1 and use http://127.0.0.1:8080 in the client.
 				--host and --port control the listening socket. Clients can use any reachable server URL.
 				""")
 			return
+		}
+		if args.isEmpty || args[0].hasPrefix("--") {
+			args.insert("serve", at: 0)
 		}
 		let command = args[0]
 		guard ["serve", "reset-key", "backup"].contains(command), (args.count - 1).isMultiple(of: 2) else {
@@ -52,7 +57,14 @@ import SocialServerCore
 			}
 			return value
 		}
-		let directory = URL(fileURLWithPath: try required("--data"), isDirectory: true).standardizedFileURL
+		let directory: URL
+		if command == "serve", options["--data"] == nil {
+			directory =
+				FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+				.appendingPathComponent("SocialServer", isDirectory: true).standardizedFileURL
+		} else {
+			directory = URL(fileURLWithPath: try required("--data"), isDirectory: true).standardizedFileURL
+		}
 		if command != "serve",
 			!FileManager.default.fileExists(atPath: directory.appendingPathComponent("Social.store").path)
 		{
@@ -75,9 +87,9 @@ import SocialServerCore
 			print("Account key replaced. Existing posts and follows are preserved.")
 			return
 		}
-		let host = options["--host"] ?? "127.0.0.1"
+		let host = options["--host"] ?? ServerDefaults.host
 		guard !host.isEmpty else { throw ServerFailure(400, "arguments", "--host must be a listening address.") }
-		guard let port = Int(options["--port"] ?? "8080"), (1...65535).contains(port),
+		guard let port = Int(options["--port"] ?? String(ServerDefaults.port)), (1...65535).contains(port),
 			let mib = Int(options["--upload-mib"] ?? "64"), (1...64).contains(mib)
 		else { throw ServerFailure(400, "arguments", "Port must be 1–65535 and upload limit 1–64 MiB.") }
 		let database = try SocialDatabase(directory: directory)
@@ -102,6 +114,7 @@ import SocialServerCore
 			}
 		}
 		let address = host.contains(":") ? "[\(host)]" : host
+		print("Data directory: \(directory.path)")
 		print("Social listening on http://\(address):\(port)")
 		await waitForSignal()
 		cleanup.cancel()

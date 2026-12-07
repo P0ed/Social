@@ -214,7 +214,8 @@ public final class HTTPServer: Sendable {
 	public var port: Int? { channel.localAddress?.port }
 
 	public static func start(
-		router: Router, host: String = "127.0.0.1", port: Int = 8080, uploadLimit: Int = Limits.uploadBytes
+		router: Router, host: String = ServerDefaults.host, port: Int = ServerDefaults.port,
+		uploadLimit: Int = Limits.uploadBytes
 	) async throws -> HTTPServer {
 		let group = MultiThreadedEventLoopGroup(numberOfThreads: 2), admission = Admission()
 		var decoderLimits = NIOHTTPDecoderLimitConfiguration()

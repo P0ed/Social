@@ -9,13 +9,6 @@ struct RemoveAccountControls: View {
 			confirming = true
 		}
 		.disabled(model.busy)
-		if model.removingAccount {
-			ProgressView("Removing account…")
-		}
-		Text(
-			"Clears all saved keys, drafts, posts, and images from this device. Your account and posts stay on the server."
-		)
-		.font(.caption).foregroundStyle(.secondary)
 		.confirmationDialog("Remove account from this device?", isPresented: $confirming, titleVisibility: .visible) {
 			Button("Remove account", role: .destructive) {
 				Task { await model.removeAccount() }
@@ -25,6 +18,10 @@ struct RemoveAccountControls: View {
 			Text(
 				"All saved keys, drafts, and cached content will be cleared. Save your account key before continuing so you can sign in again. Your server account will remain."
 			)
+		}
+
+		if model.removingAccount {
+			ProgressView("Removing account…")
 		}
 	}
 }

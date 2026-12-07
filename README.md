@@ -12,12 +12,14 @@ For command-line server development:
 
 ```sh
 swift build
-swift run social-server serve --data "$PWD/.local-data"
+swift run social-server
 ```
 
-In the iOS simulator, use `http://127.0.0.1:8080` as the server. HTTP is enabled for both local and remote server addresses. Other devices can connect directly to the Mac’s Tailscale IP on port 8080, or through Tailscale Serve below. HTTPS addresses remain supported when configured. Usernames are immutable and contain 3–30 lowercase ASCII letters, digits, or underscores. The client saves the signing key in non-synchronizing, device-only Keychain storage **before** registering. Preserve the app installation or copy its account key before deleting it.
+With no arguments, the server listens on **100.120.253.83:8080**, stores data in **~/Library/Application Support/SocialServer**, and accepts uploads up to **64 MiB**. The app defaults to **http://100.120.253.83:8080** unless a different address has been saved. Running the SocialServer scheme in Xcode uses the same defaults. `serve` is optional; override individual settings with `--data`, `--host`, `--port`, or `--upload-mib`. For example, `swift run social-server --data "$PWD/.local-data" --host 127.0.0.1 --port 8081` uses a separate development store and port. Use `social-server --help` to display usage without starting the server. Maintenance commands still require an explicit `--data` path.
 
-If registration reports a TLS error, check the scheme and port. The backend on port 8080 speaks HTTP. On the server Mac or an iOS simulator, enter `http://127.0.0.1:8080`; HTTPS to that port fails during the TLS handshake. On another device, use the Mac’s Tailscale IP with port 8080 when binding directly, or the address exposed by Tailscale Serve. Set the address in the welcome screen’s **Server** section and choose **Save server URL** before creating or importing an account. After a failed registration, correct and save the address there, then choose **Retry registration**. The app preserves the saved signing key when correcting this address. There is no need to delete the app or its Keychain item.
+For loopback testing in the iOS simulator, start the server with `--host 127.0.0.1` and use `http://127.0.0.1:8080` in the app. HTTP is enabled for both local and remote server addresses. Other devices can connect directly to the Mac’s Tailscale IP on port 8080, or through Tailscale Serve below. HTTPS addresses remain supported when configured. Usernames are immutable and contain 3–30 lowercase ASCII letters, digits, or underscores. The client saves the signing key in non-synchronizing, device-only Keychain storage **before** registering. Preserve the app installation or copy its account key before deleting it.
+
+If registration reports a TLS error, check the scheme and port. The backend on port 8080 speaks HTTP. For the default server, use `http://100.120.253.83:8080`. For a server explicitly bound to loopback, use `http://127.0.0.1:8080`; HTTPS to the HTTP port fails during the TLS handshake. On another device, use the Mac’s Tailscale IP with port 8080 when binding directly, or the address exposed by Tailscale Serve. Set the address in the welcome screen’s **Server** section and choose **Save server URL** before creating or importing an account. After a failed registration, correct and save the address there, then choose **Retry registration**. The app preserves the saved signing key when correcting this address. There is no need to delete the app or its Keychain item.
 
 ## HTTP and sharing
 
@@ -29,15 +31,15 @@ swift run social-server serve --data "$HOME/Library/Application Support/SocialSe
 
 Enter **`http://100.101.102.103:8080`** in the client and allow TCP 8080 in the tailnet policy for the intended members. `--host` controls the listening address and `--port` controls its port. An HTTP URL without a port uses port 80. For direct access, the client URL must include `:8080`. Use `--host 0.0.0.0` to listen on all IPv4 interfaces when needed.
 
-Alternatively, keep the default loopback listener and forward HTTP port 80 with Tailscale Serve:
+Alternatively, bind to loopback explicitly and forward HTTP port 80 with Tailscale Serve:
 
 ```sh
 tailscale serve --bg --http=80 http://127.0.0.1:8080
 tailscale serve status
-swift run -c release social-server serve --data "$HOME/Library/Application Support/SocialServer"
+swift run -c release social-server serve --data "$HOME/Library/Application Support/SocialServer" --host 127.0.0.1
 ```
 
-Use the exact HTTP origin printed by `tailscale serve status`. The app currently allows HTTP through its App Transport Security configuration (`NSAllowsArbitraryLoads`). The server URL is a client connection setting, independent of usernames and signing keys. Clients may use different reachable addresses for the same server. The backend defaults to **127.0.0.1:8080**; `--host` and `--port` can change this. It trusts no identity headers from the proxy. The Mac must stay awake and connected for friends to access it. Tailscale Serve is private to the tailnet; do not enable Funnel.
+Use the exact HTTP origin printed by `tailscale serve status`. The app currently allows HTTP through its App Transport Security configuration (`NSAllowsArbitraryLoads`). The server URL is a client connection setting, independent of usernames and signing keys. Clients may use different reachable addresses for the same server. The backend defaults to **100.120.253.83:8080**; `--host` and `--port` can change this. It trusts no identity headers from the proxy. The Mac must stay awake and connected for friends to access it. Tailscale Serve is private to the tailnet; do not enable Funnel.
 
 Share the server machine with friends using Tailscale machine sharing, or invite them into your tailnet. Each client must accept the share and connect Tailscale. Replace any permissive/default allow-all access policy with narrowly scoped grants. For example, merge this into your tailnet policy using the actual identities and machine address:
 

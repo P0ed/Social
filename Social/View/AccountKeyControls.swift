@@ -24,9 +24,6 @@ struct AccountKeyControls: View {
 				model.error = error.localizedDescription
 			}
 		}
-		Text(
-			"This key gives access to your account. Set the server URL on your other device, then paste this key to sign in. The clipboard copy expires in two minutes."
-		)
 		.font(.caption).foregroundStyle(.secondary)
 	}
 }

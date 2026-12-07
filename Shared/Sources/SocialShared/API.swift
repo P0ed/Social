@@ -1,5 +1,11 @@
 import Foundation
 
+public enum ServerDefaults {
+	public static let host = "100.120.253.83"
+	public static let port = 8080
+	public static let url = "http://\(host):\(port)"
+}
+
 public enum Limits {
 	public static let accounts = 128
 	public static let caption = 1_024

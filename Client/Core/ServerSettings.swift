@@ -5,7 +5,8 @@ public enum ServerSettings {
 	private static let key = "serverURL"
 
 	public static func load(defaults: UserDefaults = .standard) -> String {
-		defaults.string(forKey: key) ?? ""
+		guard let saved = defaults.string(forKey: key), !saved.isEmpty else { return ServerDefaults.url }
+		return saved
 	}
 
 	@discardableResult
