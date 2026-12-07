@@ -5,30 +5,43 @@ import SocialClientCore
 struct RootView: View {
 	@Environment(AppModel.self) private var model
 	@State private var compose = false
+	@State private var selectedTab: Destination = .feed
+
+	private enum Destination: Hashable {
+		case feed, people, profile, compose
+	}
+
+	private var selection: Binding<Destination> {
+		Binding(
+			get: { selectedTab },
+			set: { destination in
+				if destination == .compose {
+					compose = true
+				} else {
+					selectedTab = destination
+				}
+			}
+		)
+	}
 
 	var body: some View {
 		Group {
 			if model.identity?.accountID == nil {
 				WelcomeView()
 			} else {
-				TabView {
-					Tab("Feed", systemImage: "film") { NavigationStack { FeedView() } }
-					Tab("People", systemImage: "person.2") { NavigationStack { PeopleView() } }
-					Tab("Profile", systemImage: "person.crop.circle") {
+				TabView(selection: selection) {
+					Tab("Feed", systemImage: "film", value: .feed) { NavigationStack { FeedView() } }
+					Tab("People", systemImage: "person.2", value: .people) { NavigationStack { PeopleView() } }
+					Tab("Profile", systemImage: "person.crop.circle", value: .profile) {
 						NavigationStack {
 							if let me = model.me {
 								ProfileView(member: me, own: true)
 							}
 						}
 					}
-				}
-				.safeAreaInset(edge: .bottom, alignment: .trailing) {
-					Button {
-						compose = true
-					} label: {
-						Label("New post", systemImage: "plus").padding(12)
+					Tab("New post", systemImage: "plus", value: .compose, role: .prominent) {
+						EmptyView()
 					}
-					.buttonStyle(.borderedProminent).clipShape(Capsule()).padding(.horizontal).padding(.bottom, 8)
 				}
 				.sheet(isPresented: $compose) { ComposerView() }
 			}

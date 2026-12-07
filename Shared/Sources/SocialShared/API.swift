@@ -2,7 +2,7 @@ import Foundation
 
 public enum Limits {
 	public static let accounts = 128
-	public static let caption = 2_200
+	public static let caption = 1_024
 	public static let uploadBytes = 64 * 1_024 * 1_024
 	public static let imageWidth = 4_096
 	public static let imageHeight = 16_384
