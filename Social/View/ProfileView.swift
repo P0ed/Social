@@ -79,6 +79,7 @@ struct ProfileView: View {
 				}
 				.navigationTitle("Account").toolbar { Button("Done") { settings = false } }
 				.sheet(isPresented: $importing) { ImportKeyView() }
+				.interactiveDismissDisabled(model.removingAccount)
 			}
 		}
 	}

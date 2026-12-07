@@ -4,7 +4,8 @@ Automated checks were run on macOS 27.2.1 using Xcode 27.2 / Swift 6.4.2. Result
 
 | Check | Result |
 | --- | --- |
-| Swift Testing server and client suites | Passing; 19 tests |
+| Swift Testing client suite | Passing; 9 tests, including clearing every cache namespace and cancelling in-flight requests |
+| Swift Testing server suite | 12 of 13 pass; the existing account-boundary test expects 100 accounts while `Limits.accounts` is 128 |
 | HTTPS sent to the HTTP listener, followed by corrected registration with the same key | Passing; TLS error is explained and no account is created until the corrected request succeeds |
 | HTTP hostnames and IP addresses in registration and account-key import | Passing |
 | Explicit server bind address, CLI host argument, and missing-port connection errors | Passing |
@@ -31,7 +32,8 @@ Before sharing with friends, run this acceptance sequence on an iOS 27 iPhone, a
 6. Toggle likes and follows while disconnecting the network; failed optimistic state should revert. Confirm failed compositions remain available for manual retry. Reconnect and confirm writes succeed. Delete your own post and confirm another account cannot delete it.
 7. Load feed images, quit, disconnect Tailscale, then launch fresh. Cached posts should appear immediately with an offline indication. Viewed images remain available; uncached images show placeholders. Reconnect and foreground the app to refresh. Test cache limits with more than 128 posts and 512 MiB of viewed images.
 8. Copy the account key and paste/import it on another device using Universal Clipboard. Confirm the clipboard item expires after two minutes. Try a malformed key, an incorrect key, and a mismatched account ID; the working identity must remain active. Switch server/account and confirm no cached content appears from the previous namespace.
-9. Keep the app open across a one-hour session expiry and a server restart. Both should reauthenticate automatically. Confirm a server backup restores posts and images, then perform administrator recovery. The replacement key must work and the old key must fail.
+9. Keep the app open across a one-hour session expiry and a server restart. Both should reauthenticate automatically. Confirm a server backup restores posts and images, then use the administrator's CLI key reset and import the replacement account key. The replacement key must work and the old key must fail. Confirm the Account and welcome screens offer the recovery email link to `poed@me.com` instead of key-generation controls.
 10. From a friend's Tailscale account, verify HTTP access to 8080 for a direct listener, or 80 for Tailscale Serve, and blocked access to SSH/other ports. Verify the backend uses the configured interface; a proxy-only setup should remain loopback-only. Sleep the host to confirm the documented availability limitation.
+11. Save a test account's key outside the app, populate caches and drafts for multiple imported accounts, and disconnect the network. In Account, cancel Remove account once and confirm the account remains. Confirm removal and verify the welcome screen appears, stays signed out after relaunch, and no older cached posts, images, drafts, or recovery keys remain. Import the saved key after reconnecting and confirm the server account and posts are intact. Repeat removal while a feed or image request is in flight.
 
 Do not treat the passing builds as evidence that the interactive acceptance sequence has been completed.

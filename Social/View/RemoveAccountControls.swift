@@ -9,6 +9,9 @@ struct RemoveAccountControls: View {
 			confirming = true
 		}
 		.disabled(model.busy)
+		if model.removingAccount {
+			ProgressView("Removing account…")
+		}
 		Text(
 			"Clears all saved keys, drafts, posts, and images from this device. Your account and posts stay on the server."
 		)
