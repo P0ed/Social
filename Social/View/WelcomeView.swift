@@ -12,8 +12,8 @@ struct WelcomeView: View {
 		NavigationStack {
 			Form {
 				Section {
-					Image(systemName: "person.2.crop.square.stack.fill").font(.system(size: 48))
-						.foregroundStyle(.indigo).frame(maxWidth: .infinity).padding()
+					Image(systemName: "star.fill").font(.system(size: 48))
+						.foregroundStyle(.socialistRed).frame(maxWidth: .infinity).padding()
 					Text("A small place for your people.").font(.title2.bold())
 					Text("Connect to your private server, follow friends, and share a photo.")
 						.foregroundStyle(.secondary)

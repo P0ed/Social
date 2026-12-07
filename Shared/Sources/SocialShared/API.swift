@@ -1,7 +1,7 @@
 import Foundation
 
 public enum Limits {
-	public static let accounts = 100
+	public static let accounts = 128
 	public static let caption = 2_200
 	public static let uploadBytes = 64 * 1_024 * 1_024
 	public static let imageWidth = 4_096
@@ -11,14 +11,14 @@ public enum Limits {
 	public static let imageCacheBytes = 512 * 1_024 * 1_024
 
 	public static func validUsername(_ value: String) -> Bool {
-		(3...30).contains(value.utf8.count)
-			&& value.utf8.allSatisfy {
-				(97...122).contains($0) || (48...57).contains($0) || $0 == 95
-			}
+		(3...30).contains(value.utf8.count) && value.utf8.allSatisfy {
+			(97...122).contains($0) || (48...57).contains($0) || $0 == 95
+		}
 	}
 }
 
 public enum Wire {
+
 	public static func encoder() -> JSONEncoder {
 		let e = JSONEncoder()
 		e.dateEncodingStrategy = .millisecondsSince1970
@@ -35,11 +35,11 @@ public enum Wire {
 	/// A canonical origin is also the challenge audience. No paths, queries, or credentials.
 	public static func origin(_ input: String) throws -> String {
 		guard var c = URLComponents(string: input.trimmingCharacters(in: .whitespacesAndNewlines)),
-			let host = c.host?.lowercased(), !host.isEmpty,
-			c.user == nil, c.password == nil, c.query == nil, c.fragment == nil,
-			c.path.isEmpty || c.path == "/",
-			["http", "https"].contains(c.scheme?.lowercased() ?? "")
-		else { throw FormatError.invalidServer }
+			  let host = c.host?.lowercased(), !host.isEmpty,
+			  c.user == nil, c.password == nil, c.query == nil, c.fragment == nil,
+			  c.path.isEmpty || c.path == "/",
+			  ["http", "https"].contains(c.scheme?.lowercased() ?? "")
+				else { throw FormatError.invalidServer }
 		c.scheme = c.scheme?.lowercased()
 		c.host = host
 		c.path = ""
@@ -75,6 +75,7 @@ public struct APIError: Codable, Sendable, Error, LocalizedError, Equatable {
 }
 
 public enum AuthOperation: String, Codable, Sendable { case register, login }
+
 public struct ChallengeRequest: Codable, Sendable {
 	public var operation: AuthOperation
 	public var username: String
@@ -86,6 +87,7 @@ public struct ChallengeRequest: Codable, Sendable {
 		self.publicKey = publicKey
 	}
 }
+
 public struct Challenge: Codable, Sendable, Equatable {
 	public let id: UUID
 	public let nonce: Data
@@ -113,6 +115,7 @@ public struct Challenge: Codable, Sendable, Equatable {
 		Data("social-auth-v1\n".utf8) + (try Wire.encoder().encode(self))
 	}
 }
+
 public struct AuthProof: Codable, Sendable {
 	public let challengeID: UUID
 	public let signature: Data
@@ -122,6 +125,7 @@ public struct AuthProof: Codable, Sendable {
 		self.signature = signature
 	}
 }
+
 public struct Member: Codable, Sendable, Equatable, Identifiable {
 	public var id: UUID
 	public var username: String
@@ -142,6 +146,7 @@ public struct Member: Codable, Sendable, Equatable, Identifiable {
 		self.isFollowing = isFollowing
 	}
 }
+
 public struct Session: Codable, Sendable {
 	public let token: String
 	public let expiresAt: Date
@@ -153,6 +158,7 @@ public struct Session: Codable, Sendable {
 		self.member = member
 	}
 }
+
 public struct Post: Codable, Sendable, Equatable, Identifiable {
 	public var id: UUID
 	public var author: Member
@@ -177,6 +183,7 @@ public struct Post: Codable, Sendable, Equatable, Identifiable {
 		self.isLiked = isLiked
 	}
 }
+
 public struct Page<T: Codable & Sendable>: Codable, Sendable {
 	public var items: [T]
 	public var nextCursor: String?
@@ -186,6 +193,7 @@ public struct Page<T: Codable & Sendable>: Codable, Sendable {
 		self.nextCursor = nextCursor
 	}
 }
+
 public struct Upload: Codable, Sendable {
 	public var id: UUID
 	public var expiresAt: Date
@@ -199,6 +207,7 @@ public struct Upload: Codable, Sendable {
 		self.height = height
 	}
 }
+
 public struct CreatePost: Codable, Sendable {
 	public var id: UUID
 	public var uploadID: UUID
@@ -210,6 +219,7 @@ public struct CreatePost: Codable, Sendable {
 		self.caption = caption
 	}
 }
+
 public struct Empty: Codable, Sendable { public init() {} }
 
 public struct FeedCursor: Codable, Sendable {
@@ -257,11 +267,11 @@ public struct AccountExport: Codable, Sendable, Equatable {
 		let prefix = "social-account-v1:"
 		let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
 		guard trimmed.count < 8_192, trimmed.hasPrefix(prefix),
-			let data = Data(base64Encoded: String(trimmed.dropFirst(prefix.count))),
-			let value = try? Wire.decoder().decode(Self.self, from: data), value.version == 1,
-			value.privateKey.count == 32, Limits.validUsername(value.username),
-			(try? Wire.origin(value.server)) == value.server
-		else { throw FormatError.invalidKey }
+			  let data = Data(base64Encoded: String(trimmed.dropFirst(prefix.count))),
+			  let value = try? Wire.decoder().decode(Self.self, from: data), value.version == 1,
+			  value.privateKey.count == 32, Limits.validUsername(value.username),
+			  (try? Wire.origin(value.server)) == value.server
+				else { throw FormatError.invalidKey }
 		return value
 	}
 }

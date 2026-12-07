@@ -38,7 +38,7 @@ struct PostCard: View {
 				} label: {
 					Label("\(post.likeCount)", systemImage: post.isLiked ? "star.fill" : "star")
 				}
-				.tint(post.isLiked ? .socialistGray : .socialistRed as Color)
+				.tint(post.isLiked ? .socialistGray : .socialistRed)
 
 				if let caption = post.caption {
 					Text(caption).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)

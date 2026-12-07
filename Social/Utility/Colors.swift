@@ -10,7 +10,9 @@ extension Color: @retroactive ExpressibleByIntegerLiteral {
 			opacity: 1.0
 		)
 	}
+}
 
-	public static var socialistRed: Color { 0xDA291C }
-	public static var socialistGray: Color { 0xB1B3B3 }
+extension ShapeStyle where Self == Color {
+	static var socialistRed: Color { 0xDA291C }
+	static var socialistGray: Color { 0xB1B3B3 }
 }

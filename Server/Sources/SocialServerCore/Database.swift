@@ -43,8 +43,7 @@ public enum SocialSchemaV1: VersionedSchema {
 		public var width: Int
 		public var height: Int
 
-		public init(id: UUID, authorID: UUID, imageID: UUID, createdAt: Date, caption: String?, width: Int, height: Int)
-		{
+		public init(id: UUID, authorID: UUID, imageID: UUID, createdAt: Date, caption: String?, width: Int, height: Int) {
 			self.id = id
 			self.sortID = id.uuidString
 			self.authorID = authorID
@@ -100,13 +99,16 @@ public enum SocialMigrations: SchemaMigrationPlan {
 	public static var schemas: [any VersionedSchema.Type] { [SocialSchemaV1.self] }
 	public static var stages: [MigrationStage] { [] }
 }
+
 private typealias UserRow = SocialSchemaV1.UserRow
 private typealias PostRow = SocialSchemaV1.PostRow
 private typealias FollowRow = SocialSchemaV1.FollowRow
 private typealias LikeRow = SocialSchemaV1.LikeRow
 private typealias UploadRow = SocialSchemaV1.UploadRow
 
-@ModelActor public actor SocialDatabase {
+@ModelActor
+public actor SocialDatabase {
+
 	public init(directory: URL) throws {
 		try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 		let schema = Schema(versionedSchema: SocialSchemaV1.self)
@@ -179,7 +181,7 @@ private typealias UploadRow = SocialSchemaV1.UploadRow
 			throw ServerFailure(409, "username_taken", "That username is already registered.")
 		}
 		guard try modelContext.fetchCount(FetchDescriptor<UserRow>()) < Limits.accounts else {
-			throw ServerFailure(409, "server_full", "This server has reached 100 accounts.")
+			throw ServerFailure(409, "server_full", "This server has reached 128 accounts.")
 		}
 		let u = UserRow(username: username, publicKey: publicKey, createdAt: now)
 		modelContext.insert(u)
@@ -296,7 +298,8 @@ private typealias UploadRow = SocialSchemaV1.UploadRow
 		try postRow(postID).imageID
 	}
 
-	@discardableResult public func deletePost(_ id: UUID, viewer: UUID) throws -> UUID? {
+	@discardableResult
+	public func deletePost(_ id: UUID, viewer: UUID) throws -> UUID? {
 		guard let p = try modelContext.fetch(FetchDescriptor<PostRow>(predicate: #Predicate { $0.id == id })).first
 		else { return nil }
 		guard p.authorID == viewer else {

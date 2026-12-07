@@ -12,7 +12,7 @@ struct RootView: View {
 				WelcomeView()
 			} else {
 				TabView {
-					Tab("Feed", systemImage: "rectangle.stack") { NavigationStack { FeedView() } }
+					Tab("Feed", systemImage: "film") { NavigationStack { FeedView() } }
 					Tab("People", systemImage: "person.2") { NavigationStack { PeopleView() } }
 					Tab("Profile", systemImage: "person.crop.circle") {
 						NavigationStack {
