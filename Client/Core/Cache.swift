@@ -83,6 +83,17 @@ public struct CachedFeed: Sendable {
 			throw error
 		}
 	}
+
+	public func removeAll() throws {
+		do {
+			let rows = try modelContext.fetch(FetchDescriptor<ClientSchemaV1.FeedRow>())
+			rows.forEach { modelContext.delete($0) }
+			try modelContext.save()
+		} catch {
+			modelContext.rollback()
+			throw error
+		}
+	}
 }
 
 public actor ImageCache {
@@ -129,6 +140,12 @@ public actor ImageCache {
 		for (file, values) in entries where total > limit {
 			try FileManager.default.removeItem(at: file)
 			total -= values.fileSize ?? 0
+		}
+	}
+
+	public func removeAll() throws {
+		for file in try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) {
+			try FileManager.default.removeItem(at: file)
 		}
 	}
 }

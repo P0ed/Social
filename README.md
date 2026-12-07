@@ -61,13 +61,17 @@ Account → **Copy account key** exports a versioned text credential containing 
 
 The app signs one-use 60-second challenges for registration and login. Challenges bind operation, origin, username, public key, and nonce with a domain-separated deterministic encoding. Bearer tokens are random, in-memory, and last one hour. The client renews automatically and reauthenticates after server restarts. Session logout is available through the API. There is no password or email recovery.
 
-If a key is lost, generate a replacement on a device with the account installed: Account → Administrator recovery → Generate replacement key. The replacement is saved separately in Keychain. Give **only its public key** to the administrator. For a completely lost installation, open Administrator recovery on the welcome screen and enter the existing server and username. An administrator must verify ownership out of band. Stop the server, then:
+Account → **Remove account** clears all saved account keys (including any older recovery key), drafts, cached posts, images, and session credentials from this device, then returns to the welcome screen. Removal works offline and leaves the server account and its content intact. Copy and save the account key before removing it if you want to sign in again.
+
+For help recovering an account, email [poed@me.com](mailto:poed@me.com). The Account and welcome screens include this contact link.
+
+An administrator can still replace a verified member's public key using the command-line tool. Stop the server, then:
 
 ```sh
 social-server reset-key --data /path/to/SocialData --username alice --public-key BASE64_PUBLIC_KEY
 ```
 
-Restart the server and choose **Activate replacement key**. The client authenticates before replacing its active identity. Posts, follows, likes, and account ID are preserved. Stopping the server also revokes all old sessions. An old stolen private key no longer authenticates.
+Restart the server and import the corresponding replacement account key. Posts, follows, likes, and account ID are preserved. Stopping the server also revokes all old sessions. An old stolen private key no longer authenticates.
 
 ## Images, offline reading, and retries
 

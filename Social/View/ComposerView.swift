@@ -137,7 +137,9 @@ struct ComposerView: View {
 	}
 
 	private func prepare(_ data: Data) async throws {
+		guard let namespace = model.namespace, !model.removingAccount else { return }
 		let jpeg = try await Task.detached(priority: .userInitiated) { try MediaPreparation.jpeg(from: data) }.value
+		guard model.namespace == namespace, !model.removingAccount else { return }
 		model.draft.jpeg = jpeg
 		model.draft.upload = nil
 		model.draft.submitted = nil

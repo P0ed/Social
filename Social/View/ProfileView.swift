@@ -75,6 +75,7 @@ struct ProfileView: View {
 					Section { AccountKeyControls() }
 					Section { Button("Import account key") { importing = true } }
 					Section { RecoveryControls() }
+					Section { RemoveAccountControls() }
 				}
 				.navigationTitle("Account").toolbar { Button("Done") { settings = false } }
 				.sheet(isPresented: $importing) { ImportKeyView() }
@@ -105,6 +106,7 @@ struct ProfileView: View {
 			}
 			cursor = page.nextCursor
 		} catch {
+			guard model.api === api else { return }
 			model.error = error.localizedDescription
 		}
 	}

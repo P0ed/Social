@@ -14,6 +14,7 @@ final class AppModel {
 	var status = "Loading saved posts…"
 	var error: String?
 	var busy = false
+	var removingAccount = false
 	var loadingFeed = false
 	var pendingNameConflict = false
 	var hasMore = false
@@ -66,7 +67,7 @@ final class AppModel {
 	}
 
 	func saveDraft() {
-		guard let draftURL else { return }
+		guard !removingAccount, let draftURL else { return }
 		do {
 			try FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
 			try Wire.encoder().encode(draft).write(to: draftURL, options: [.atomic, .completeFileProtectionUnlessOpen])
@@ -209,6 +210,59 @@ final class AppModel {
 		stale = true
 		loadingFeed = false
 		loadDraft()
+	}
+
+	func removeAccount() async -> Bool {
+		guard !busy, identity != nil else { return false }
+		busy = true
+		removingAccount = true
+		error = nil
+		defer {
+			busy = false
+			removingAccount = false
+		}
+
+		// Invalidate outstanding work before clearing storage so it cannot repopulate the caches.
+		generation = UUID()
+		loadingFeed = false
+		let previousAPI = api
+		api = nil
+		await previousAPI?.invalidate()
+		do {
+			if feedCache == nil {
+				feedCache = try FeedCache(directory: files.appendingPathComponent("feed"))
+			}
+			if imageCache == nil {
+				imageCache = try ImageCache(directory: files.appendingPathComponent("images"))
+			}
+			try await feedCache?.removeAll()
+			try await imageCache?.removeAll()
+			for file in try FileManager.default.contentsOfDirectory(at: files, includingPropertiesForKeys: nil)
+			where file.lastPathComponent.hasPrefix("draft-") && file.pathExtension == "json" {
+				try FileManager.default.removeItem(at: file)
+			}
+			// Clear both active and replacement keys after the disk cleanup succeeds.
+			try IdentityVault.removeAll()
+			identity = nil
+			me = nil
+			feed = []
+			people = []
+			draft = Draft()
+			cursor = nil
+			hasMore = false
+			mutations = []
+			pendingNameConflict = false
+			stale = true
+			status = "Loading saved posts…"
+			return true
+		} catch {
+			if let identity {
+				api = APIClient(identity: identity)
+			}
+			self.error =
+				"Could not clear all data from this device. Try removing the account again. \(error.localizedDescription)"
+			return false
+		}
 	}
 
 	func refresh() async {
@@ -363,6 +417,7 @@ final class AppModel {
 			}
 			return true
 		} catch {
+			guard generation == self.generation else { return false }
 			self.error = error.localizedDescription
 			return false
 		}
@@ -406,13 +461,17 @@ final class AppModel {
 
 	func image(_ post: Post, thumbnail: Bool) async -> Data? {
 		guard let namespace, let api else { return nil }
+		let generation = self.generation
 		let path = "/v1/posts/\(post.id)/\(thumbnail ? "thumbnail" : "image")"
 		if let data = try? await imageCache?.read(namespace: namespace, path: path) {
+			guard generation == self.generation else { return nil }
 			return data
 		}
 		do {
 			let data = try await api.jpeg(path)
+			guard generation == self.generation else { return nil }
 			try? await imageCache?.save(data, namespace: namespace, path: path)
+			guard generation == self.generation else { return nil }
 			return data
 		} catch {
 			return nil

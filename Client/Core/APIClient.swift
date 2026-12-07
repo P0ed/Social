@@ -7,6 +7,7 @@ public actor APIClient {
 	private let network: URLSession
 	private var session: Session?
 	private var renewal: Task<Session, Error>?
+	private var invalidated = false
 
 	public init(identity: AccountExport, session: Session? = nil, network: URLSession? = nil) {
 		self.identity = identity
@@ -15,14 +16,18 @@ public actor APIClient {
 	}
 
 	public func authenticate(operation: AuthOperation = .login) async throws -> Session {
+		try checkActive()
 		if let renewal {
-			return try await renewal.value
+			let value = try await renewal.value
+			try checkActive()
+			return value
 		}
 		let identity = self.identity, network = self.network
 		let task = Task { try await Self.prove(identity: identity, operation: operation, network: network) }
 		renewal = task
 		do {
 			let value = try await task.value
+			try checkActive()
 			session = value
 			renewal = nil
 			return value
@@ -65,6 +70,7 @@ public actor APIClient {
 	}
 
 	private func bearer() async throws -> String {
+		try checkActive()
 		if let session, session.expiresAt.timeIntervalSinceNow > 15 {
 			return session.token
 		}
@@ -112,6 +118,19 @@ public actor APIClient {
 				network: network)
 		}
 		session = nil
+	}
+
+	/// Discard credentials and cancel requests without requiring a connection to the server.
+	public func invalidate() {
+		invalidated = true
+		renewal?.cancel()
+		renewal = nil
+		session = nil
+		network.invalidateAndCancel()
+	}
+
+	private func checkActive() throws {
+		guard !invalidated else { throw CancellationError() }
 	}
 
 	private static func raw<T: Decodable & Sendable>(

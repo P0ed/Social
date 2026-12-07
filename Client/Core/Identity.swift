@@ -65,6 +65,15 @@ public enum IdentityVault {
 			privateKey: Curve25519.Signing.PrivateKey().rawRepresentation)
 	}
 
+	public static func removeAll() throws {
+		var q = query("active")
+		q.removeValue(forKey: kSecAttrAccount as String)
+		let result = SecItemDelete(q as CFDictionary)
+		guard result == errSecSuccess || result == errSecItemNotFound else {
+			throw VaultError.status(result)
+		}
+	}
+
 	public static func publicKey(_ identity: AccountExport) throws -> Data {
 		try Curve25519.Signing.PrivateKey(rawRepresentation: identity.privateKey).publicKey.rawRepresentation
 	}
@@ -73,7 +82,7 @@ public enum IdentityVault {
 		case status(OSStatus)
 
 		public var errorDescription: String? {
-			"Unable to read or save the account in Keychain. Unlock the device and try again."
+			"Unable to access the account in Keychain. Unlock the device and try again."
 		}
 	}
 }

@@ -107,6 +107,82 @@ import SocialShared
 		#expect(try await reopened.read(namespace: "alice", path: "/three")?.count == 10)
 	}
 
+	@Test func removingCachesClearsAllAccountsAndPersists() async throws {
+		let dir = FileManager.default.temporaryDirectory.appendingPathComponent("social-clear-\(UUID())")
+		defer { try? FileManager.default.removeItem(at: dir) }
+		let feedDirectory = dir.appendingPathComponent("feed"), imageDirectory = dir.appendingPathComponent("images")
+		let feed = try FeedCache(directory: feedDirectory), images = try ImageCache(directory: imageDirectory)
+		let author = Member(id: UUID(), username: "alice")
+		let post = Post(id: UUID(), author: author, createdAt: Date(), caption: nil, width: 10, height: 20)
+		let namespaces = [
+			FeedCache.namespace(server: "https://one.test", account: author.id),
+			FeedCache.namespace(server: "https://one.test", account: UUID()),
+			FeedCache.namespace(server: "https://two.test", account: author.id),
+		]
+		for namespace in namespaces {
+			try await feed.save([post], namespace: namespace)
+			try await images.save(Data([1, 2, 3]), namespace: namespace, path: "/image")
+		}
+		for _ in 0..<2 {
+			try await feed.removeAll()
+			try await images.removeAll()
+		}
+		let reopenedFeed = try FeedCache(directory: feedDirectory)
+		let reopenedImages = try ImageCache(directory: imageDirectory)
+		for namespace in namespaces {
+			#expect(try await reopenedFeed.load(namespace: namespace).posts.isEmpty)
+			#expect(try await reopenedFeed.load(namespace: namespace).loadedAt == nil)
+			#expect(try await reopenedImages.read(namespace: namespace, path: "/image") == nil)
+		}
+		#expect(try FileManager.default.contentsOfDirectory(atPath: imageDirectory.path).isEmpty)
+		// A subsequent sign-in can use the same caches.
+		try await feed.save([post], namespace: namespaces[0])
+		try await images.save(Data([4]), namespace: namespaces[0], path: "/image")
+		#expect(try await feed.load(namespace: namespaces[0]).posts.count == 1)
+		#expect(try await images.read(namespace: namespaces[0], path: "/image") == Data([4]))
+	}
+
+	@Test func invalidatingClientBlocksAuthenticationAndCachedSessionRequestsOffline() async throws {
+		let configuration = URLSessionConfiguration.ephemeral
+		configuration.protocolClasses = [ConnectionRefusedProtocol.self]
+		let network = URLSession(configuration: configuration)
+		let identity = try IdentityVault.generate(server: "https://social.test", username: "alice", accountID: UUID())
+		let session = Session(
+			token: "saved-token", expiresAt: Date().addingTimeInterval(3_600),
+			member: Member(id: identity.accountID!, username: identity.username))
+		let client = APIClient(identity: identity, session: session, network: network)
+		await client.invalidate()
+		await client.invalidate()
+		await #expect(throws: CancellationError.self) { try await client.authenticate() }
+		await #expect(throws: CancellationError.self) {
+			let _: Member = try await client.request("/v1/me")
+		}
+		await #expect(throws: CancellationError.self) { try await client.jpeg("/v1/posts/\(UUID())/image") }
+	}
+
+	@Test(.timeLimit(.minutes(1))) func invalidatingClientCancelsAnInFlightRequest() async throws {
+		let configuration = URLSessionConfiguration.ephemeral
+		configuration.protocolClasses = [PendingRequestProtocol.self]
+		let network = URLSession(configuration: configuration)
+		let identity = try IdentityVault.generate(server: "https://social.test", username: "alice", accountID: UUID())
+		let session = Session(
+			token: "saved-token", expiresAt: Date().addingTimeInterval(3_600),
+			member: Member(id: identity.accountID!, username: identity.username))
+		let client = APIClient(identity: identity, session: session, network: network)
+		let pending = Task {
+			let _: Member = try await client.request("/v1/me")
+		}
+		for await _ in PendingRequestProtocol.started.stream { break }
+		await client.invalidate()
+		do {
+			try await pending.value
+			Issue.record("Expected the in-flight request to be cancelled")
+		} catch let error as URLError {
+			#expect(error.code == .cancelled)
+		}
+		await #expect(throws: CancellationError.self) { try await client.authenticate() }
+	}
+
 	@Test func clientNormalizesOrientationAndDoesNotUpscale() throws {
 		let c = CGContext(
 			data: nil, width: 20, height: 40, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
@@ -129,6 +205,20 @@ private final class ConnectionRefusedProtocol: URLProtocol, @unchecked Sendable 
 
 	override func startLoading() {
 		client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost))
+	}
+
+	override func stopLoading() {}
+}
+
+private final class PendingRequestProtocol: URLProtocol, @unchecked Sendable {
+	static let started = AsyncStream<Void>.makeStream()
+
+	override class func canInit(with request: URLRequest) -> Bool { true }
+
+	override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+	override func startLoading() {
+		Self.started.continuation.yield(())
 	}
 
 	override func stopLoading() {}

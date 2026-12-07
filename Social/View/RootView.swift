@@ -47,5 +47,6 @@ struct RootView: View {
 			}
 		}
 		.tint(.socialistRed)
+		.disabled(model.removingAccount)
 	}
 }
