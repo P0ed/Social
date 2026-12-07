@@ -92,7 +92,7 @@ import SocialServerCore
 			let images = try ImageStore(directory: directory, database: database)
 			try await database.removeUser(username: name)
 			try await images.cleanup()
-			print("Removed @\(name) and their posts, images, uploads, likes, and follows.")
+			print("Removed \(name) and their posts, images, uploads, likes, and follows.")
 			return
 		}
 		if command == "reset-key" {

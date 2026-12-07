@@ -18,7 +18,7 @@ struct WelcomeView: View {
 				}
 
 				if let identity = model.identity {
-					Section("Finish creating @\(identity.username)") {
+					Section("Finish creating \(identity.username)") {
 						Text(
 							"Your account key has been saved on this device. Retry to finish connecting, or import an existing account."
 						)

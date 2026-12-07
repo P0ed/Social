@@ -18,7 +18,7 @@ struct ProfileView: View {
 	var body: some View {
 		ScrollView {
 			LazyVStack(alignment: .leading, spacing: 20) {
-				Label("@\(shown.username)", systemImage: "person.crop.circle.fill").font(.title.bold())
+				Label("\(shown.username)", systemImage: "person.crop.circle.fill").font(.title.bold())
 				Text("\(shown.postCount) posts · \(shown.followers) followers · \(shown.following) following")
 					.foregroundStyle(.secondary)
 				if !own && member.id != model.me?.id {
@@ -59,7 +59,7 @@ struct ProfileView: View {
 			}
 			.padding().frame(maxWidth: 900).frame(maxWidth: .infinity)
 		}
-		.navigationTitle(own ? "Profile" : "@\(member.username)").navigationBarTitleDisplayMode(.inline)
+		.navigationTitle(own ? "Profile" : "\(member.username)").navigationBarTitleDisplayMode(.inline)
 		.toolbar {
 			if own {
 				Button("Account", systemImage: "key") { settings = true }
@@ -73,7 +73,7 @@ struct ProfileView: View {
 			NavigationStack {
 				Form {
 					Section {
-						Text("@\(shown.username)")
+						Text("\(shown.username)")
 					}
 					Section("Server") {
 						ServerControls()

@@ -15,7 +15,7 @@ struct PostCard: View {
 				NavigationLink {
 					ProfileView(member: post.author, own: post.author.id == model.me?.id)
 				} label: {
-					Text("@\(post.author.username)").font(.headline)
+					Text("\(post.author.username)").font(.headline)
 				}
 				Spacer()
 				Text(post.createdAt, style: .relative).font(.caption).foregroundStyle(.secondary)
