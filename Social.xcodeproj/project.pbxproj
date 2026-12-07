@@ -1,0 +1,390 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 71;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		27440D0AD8276DC93421334C /* SocialClientCore in Frameworks */ = {isa = PBXBuildFile; productRef = 26194474BC03E43B3CACD4EF /* SocialClientCore */; };
+		459555595C91592E4BAB9384 /* SocialShared in Frameworks */ = {isa = PBXBuildFile; productRef = 5B0607DEC31E5415D0A533CF /* SocialShared */; };
+		6401945D19A1F64AA0F5F9A5 /* SocialShared in Frameworks */ = {isa = PBXBuildFile; productRef = 9272473B13A279C3812EF36D /* SocialShared */; };
+		76E0193AA03C7A5F23632BCE /* SocialServerCore in Frameworks */ = {isa = PBXBuildFile; productRef = 8AD2DC10C7E69DCBC2ABC062 /* SocialServerCore */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A237B8606138A330F945A6EF /* social-server */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; path = "social-server"; sourceTree = BUILT_PRODUCTS_DIR; };
+		AC2DAA3DE447250190CE60DF /* Social.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Social.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C5BEEF2DE776A9EB64B6A612 /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Package.swift; sourceTree = "<group>"; };
+		F78A71AF8BBF8CC2F6F31354 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		01251260DD55998AD95535AD /* Social */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); indentWidth = 4; path = Social; sourceTree = "<group>"; tabWidth = 4; usesTabs = 1; };
+		1120794C2B4539D9EF6DCEAC /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); indentWidth = 4; path = Shared; sourceTree = "<group>"; tabWidth = 4; usesTabs = 1; };
+		1A3CB7D38F26065CA3F1E9E3 /* ClientCore */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); indentWidth = 4; name = ClientCore; path = Client/Core; sourceTree = "<group>"; tabWidth = 4; usesTabs = 1; };
+		616CECD2BD5DD16FFF0CB478 /* docs */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); indentWidth = 4; path = docs; sourceTree = "<group>"; tabWidth = 4; usesTabs = 1; };
+		BB5E0B16D11AC2F331E9209C /* Config */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); indentWidth = 4; path = Config; sourceTree = "<group>"; tabWidth = 4; usesTabs = 1; };
+		C4BF87E22EA488EB8A2C3246 /* Tests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); indentWidth = 4; path = Tests; sourceTree = "<group>"; tabWidth = 4; usesTabs = 1; };
+		E0DBDAFF2C6096A3A083B853 /* SocialServerCore */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); indentWidth = 4; path = SocialServerCore; sourceTree = "<group>"; tabWidth = 4; usesTabs = 1; };
+		EA4C5829FD26E6C34F0C0B2F /* Scripts */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); indentWidth = 4; path = Scripts; sourceTree = "<group>"; tabWidth = 4; usesTabs = 1; };
+		F8671F9D4F4DD0EAC7D495F3 /* SocialServer */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); indentWidth = 4; path = SocialServer; sourceTree = "<group>"; tabWidth = 4; usesTabs = 1; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		44F35FA4B58EB99D8A11F939 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				459555595C91592E4BAB9384 /* SocialShared in Frameworks */,
+				27440D0AD8276DC93421334C /* SocialClientCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		791EC01E6F94E35FD093F2ED /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				76E0193AA03C7A5F23632BCE /* SocialServerCore in Frameworks */,
+				6401945D19A1F64AA0F5F9A5 /* SocialShared in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		B28B7AF69320201D1CF206EB = {
+			isa = PBXGroup;
+			children = (
+				01251260DD55998AD95535AD /* Social */,
+				1A3CB7D38F26065CA3F1E9E3 /* ClientCore */,
+				CD3D1FC7F37D546F76AC20FD /* Server */,
+				1120794C2B4539D9EF6DCEAC /* Shared */,
+				C4BF87E22EA488EB8A2C3246 /* Tests */,
+				BB5E0B16D11AC2F331E9209C /* Config */,
+				EA4C5829FD26E6C34F0C0B2F /* Scripts */,
+				616CECD2BD5DD16FFF0CB478 /* docs */,
+				F78A71AF8BBF8CC2F6F31354 /* README.md */,
+				C5BEEF2DE776A9EB64B6A612 /* Package.swift */,
+				FBDC4F23F93125BBEEAE800C /* Products */,
+			);
+			indentWidth = 4;
+			sourceTree = "<group>";
+			tabWidth = 4;
+			usesTabs = 1;
+		};
+		CD3D1FC7F37D546F76AC20FD /* Server */ = {
+			isa = PBXGroup;
+			children = (
+				F8671F9D4F4DD0EAC7D495F3 /* SocialServer */,
+				E0DBDAFF2C6096A3A083B853 /* SocialServerCore */,
+			);
+			name = Server;
+			path = Server/Sources;
+			sourceTree = "<group>";
+		};
+		FBDC4F23F93125BBEEAE800C /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AC2DAA3DE447250190CE60DF /* Social.app */,
+				A237B8606138A330F945A6EF /* social-server */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		631E8FF996B476C93ACD87C8 /* Social */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 063B806FA7D9A8560C98EB3F /* Build configuration list for PBXNativeTarget "Social" */;
+			buildPhases = (
+				7DD86457A53AB79AEDA51BB0 /* Sources */,
+				44F35FA4B58EB99D8A11F939 /* Frameworks */,
+				8ECC8B5D05B79F879ACDF1A2 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				01251260DD55998AD95535AD /* Social */,
+			);
+			name = Social;
+			packageProductDependencies = (
+				5B0607DEC31E5415D0A533CF /* SocialShared */,
+				26194474BC03E43B3CACD4EF /* SocialClientCore */,
+			);
+			productName = Social;
+			productReference = AC2DAA3DE447250190CE60DF /* Social.app */;
+			productType = "com.apple.product-type.application";
+		};
+		C64A2AE88F9119E96626AF77 /* SocialServer */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FD1B40AD85DDD9A43CE34977 /* Build configuration list for PBXNativeTarget "SocialServer" */;
+			buildPhases = (
+				C7B01DD3B2D57EC52D1599D5 /* Sources */,
+				791EC01E6F94E35FD093F2ED /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				F8671F9D4F4DD0EAC7D495F3 /* SocialServer */,
+			);
+			name = SocialServer;
+			packageProductDependencies = (
+				8AD2DC10C7E69DCBC2ABC062 /* SocialServerCore */,
+				9272473B13A279C3812EF36D /* SocialShared */,
+			);
+			productName = SocialServer;
+			productReference = A237B8606138A330F945A6EF /* social-server */;
+			productType = "com.apple.product-type.tool";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		98F54143AB4E86B28C3AFEE0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2720;
+			};
+			buildConfigurationList = 9A306D578D83D1E0821F2E35 /* Build configuration list for PBXProject "Social" */;
+			compatibilityVersion = "Xcode 16.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = B28B7AF69320201D1CF206EB;
+			packageReferences = (
+				CF21FADD42EAB8F8303A3895 /* XCLocalSwiftPackageReference "." */,
+				9CC5E90DAC55C63FE0603FD7 /* XCLocalSwiftPackageReference "Shared" */,
+			);
+			productRefGroup = FBDC4F23F93125BBEEAE800C /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				631E8FF996B476C93ACD87C8 /* Social */,
+				C64A2AE88F9119E96626AF77 /* SocialServer */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		8ECC8B5D05B79F879ACDF1A2 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		7DD86457A53AB79AEDA51BB0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C7B01DD3B2D57EC52D1599D5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		38F03FCBDACA10AAD4143C88 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		941798AECA264FECE6B7C45D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		B3279EF83A7DDDA53E48457E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				PRODUCT_NAME = "social-server";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		BCA7EE169E2C73294ED996D2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = QD4KPKNULM;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/AppInfo.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Social;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = p0.Social;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		C58427A33616046EE5C27075 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = QD4KPKNULM;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/AppInfo.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Social;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = p0.Social;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		F162A54BDF77EB953D5167DE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				PRODUCT_NAME = "social-server";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		063B806FA7D9A8560C98EB3F /* Build configuration list for PBXNativeTarget "Social" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C58427A33616046EE5C27075 /* Debug */,
+				BCA7EE169E2C73294ED996D2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		9A306D578D83D1E0821F2E35 /* Build configuration list for PBXProject "Social" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				941798AECA264FECE6B7C45D /* Debug */,
+				38F03FCBDACA10AAD4143C88 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FD1B40AD85DDD9A43CE34977 /* Build configuration list for PBXNativeTarget "SocialServer" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F162A54BDF77EB953D5167DE /* Debug */,
+				B3279EF83A7DDDA53E48457E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		9CC5E90DAC55C63FE0603FD7 /* XCLocalSwiftPackageReference "Shared" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Shared;
+		};
+		CF21FADD42EAB8F8303A3895 /* XCLocalSwiftPackageReference "." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = .;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		26194474BC03E43B3CACD4EF /* SocialClientCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CF21FADD42EAB8F8303A3895 /* XCLocalSwiftPackageReference "." */;
+			productName = SocialClientCore;
+		};
+		5B0607DEC31E5415D0A533CF /* SocialShared */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 9CC5E90DAC55C63FE0603FD7 /* XCLocalSwiftPackageReference "Shared" */;
+			productName = SocialShared;
+		};
+		8AD2DC10C7E69DCBC2ABC062 /* SocialServerCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CF21FADD42EAB8F8303A3895 /* XCLocalSwiftPackageReference "." */;
+			productName = SocialServerCore;
+		};
+		9272473B13A279C3812EF36D /* SocialShared */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 9CC5E90DAC55C63FE0603FD7 /* XCLocalSwiftPackageReference "Shared" */;
+			productName = SocialShared;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 98F54143AB4E86B28C3AFEE0 /* Project object */;
+}

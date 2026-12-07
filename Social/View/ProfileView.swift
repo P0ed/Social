@@ -1,0 +1,111 @@
+import SwiftUI
+import SocialShared
+import SocialClientCore
+
+struct ProfileView: View {
+	@Environment(AppModel.self) private var model
+	let member: Member
+	var own = false
+	@State private var current: Member?
+	@State private var posts: [Post] = []
+	@State private var cursor: String?
+	@State private var loading = false
+	@State private var importing = false
+	@State private var settings = false
+	var shown: Member { own ? (model.me ?? member) : (current ?? model.people.first { $0.id == member.id } ?? member) }
+
+	var body: some View {
+		ScrollView {
+			LazyVStack(alignment: .leading, spacing: 20) {
+				Label("@\(shown.username)", systemImage: "person.crop.circle.fill").font(.title.bold())
+				Text("\(shown.postCount) posts · \(shown.followers) followers · \(shown.following) following")
+					.foregroundStyle(.secondary)
+				if !own && member.id != model.me?.id {
+					Button(shown.isFollowing ? "Unfollow" : "Follow") {
+						Task {
+							let previous = shown
+							var optimistic = previous
+							optimistic.isFollowing.toggle()
+							optimistic.followers += optimistic.isFollowing ? 1 : -1
+							current = optimistic
+							await model.follow(previous)
+							current = model.people.first { $0.id == member.id } ?? previous
+							await load(reset: true)
+						}
+					}
+					.buttonStyle(.borderedProminent)
+				}
+				if posts.isEmpty && !loading {
+					ContentUnavailableView("No posts yet", systemImage: "photo.on.rectangle")
+				}
+				LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 4)], spacing: 4) {
+					ForEach(posts) { post in
+						NavigationLink {
+							PostDetail(post: post)
+						} label: {
+							RemoteImage(post: post, thumbnail: true).frame(height: 160).clipped()
+						}
+						.buttonStyle(.plain)
+					}
+				}
+				if cursor != nil {
+					Button("Load more") { Task { await load(reset: false) } }.disabled(loading)
+						.task { await load(reset: false) }
+				}
+				if loading {
+					ProgressView()
+				}
+			}
+			.padding().frame(maxWidth: 900).frame(maxWidth: .infinity)
+		}
+		.navigationTitle(own ? "Profile" : "@\(member.username)").navigationBarTitleDisplayMode(.inline)
+		.toolbar {
+			if own {
+				Button("Account", systemImage: "key") { settings = true }
+			}
+		}
+		.task { await load(reset: true) }.refreshable { await load(reset: true) }
+		.sheet(isPresented: $settings) {
+			NavigationStack {
+				Form {
+					Section {
+						Text("@\(shown.username)")
+						Text(model.identity?.server ?? "").font(.caption)
+					}
+					Section { AccountKeyControls() }
+					Section { Button("Import account key") { importing = true } }
+					Section { RecoveryControls() }
+				}
+				.navigationTitle("Account").toolbar { Button("Done") { settings = false } }
+				.sheet(isPresented: $importing) { ImportKeyView() }
+			}
+		}
+	}
+
+	private func load(reset: Bool) async {
+		guard let api = model.api, !loading else { return }
+		loading = true
+		defer { loading = false }
+		do {
+			let suffix =
+				!reset
+				? cursor.map {
+					"?cursor="
+						+ ($0.addingPercentEncoding(
+							withAllowedCharacters: .urlQueryAllowed.subtracting(CharacterSet(charactersIn: "+&=")))
+							?? "")
+				} ?? "" : ""
+			let page: Page<Post> = try await api.request("/v1/users/\(member.id)/posts\(suffix)")
+			current = try await api.request("/v1/users/\(member.id)")
+			if reset {
+				posts = page.items
+			} else {
+				let seen = Set(posts.map(\.id))
+				posts += page.items.filter { !seen.contains($0.id) }
+			}
+			cursor = page.nextCursor
+		} catch {
+			model.error = error.localizedDescription
+		}
+	}
+}

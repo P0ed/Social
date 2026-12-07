@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+    <key>Label</key><string>org.example.social-server</string>
+    <key>ProgramArguments</key><array>
+        <string>/ABSOLUTE/PATH/TO/social-server</string>
+        <string>serve</string>
+        <string>--data</string><string>/ABSOLUTE/PATH/TO/SocialData</string>
+        <string>--origin</string><string>http://YOUR-MAC.YOUR-TAILNET.ts.net</string>
+    </array>
+    <key>RunAtLoad</key><true/>
+    <key>KeepAlive</key><true/>
+    <key>ThrottleInterval</key><integer>10</integer>
+    <key>ProcessType</key><string>Background</string>
+    <key>StandardOutPath</key><string>/ABSOLUTE/PATH/TO/social-server.log</string>
+    <key>StandardErrorPath</key><string>/ABSOLUTE/PATH/TO/social-server-error.log</string>
+    <key>Umask</key><integer>63</integer>
+</dict></plist>
