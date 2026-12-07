@@ -24,6 +24,7 @@ import SocialServerCore
 				"""
 				social-server [serve] [--data PATH] [--host \(ServerDefaults.host)] [--port \(ServerDefaults.port)] [--upload-mib 64]
 				social-server reset-key --data PATH --username NAME --public-key BASE64
+				social-server remove-user --username NAME [--data PATH]
 				social-server backup --data PATH --to NEW_DIRECTORY
 				With no arguments, starts the server using these defaults.
 				The default data directory is ~/Library/Application Support/SocialServer.
@@ -37,13 +38,17 @@ import SocialServerCore
 			args.insert("serve", at: 0)
 		}
 		let command = args[0]
-		guard ["serve", "reset-key", "backup"].contains(command), (args.count - 1).isMultiple(of: 2) else {
+		guard ["serve", "reset-key", "remove-user", "backup"].contains(command), (args.count - 1).isMultiple(of: 2)
+		else {
 			throw ServerFailure(400, "arguments", "Invalid command. Run --help.")
 		}
-		let allowed: Set<String> =
-			command == "serve"
-			? ["--data", "--host", "--port", "--upload-mib"]
-			: command == "backup" ? ["--data", "--to"] : ["--data", "--username", "--public-key"]
+		let allowed: Set<String>
+		switch command {
+		case "serve": allowed = ["--data", "--host", "--port", "--upload-mib"]
+		case "backup": allowed = ["--data", "--to"]
+		case "remove-user": allowed = ["--data", "--username"]
+		default: allowed = ["--data", "--username", "--public-key"]
+		}
 		var options: [String: String] = [:]
 		for index in stride(from: 1, to: args.count, by: 2) {
 			guard allowed.contains(args[index]), options[args[index]] == nil else {
@@ -58,7 +63,7 @@ import SocialServerCore
 			return value
 		}
 		let directory: URL
-		if command == "serve", options["--data"] == nil {
+		if ["serve", "remove-user"].contains(command), options["--data"] == nil {
 			directory =
 				FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
 				.appendingPathComponent("SocialServer", isDirectory: true).standardizedFileURL
@@ -75,6 +80,19 @@ import SocialServerCore
 		if command == "backup" {
 			try Backup.create(from: directory, to: URL(fileURLWithPath: try required("--to"), isDirectory: true))
 			print("Backup complete.")
+			return
+		}
+		if command == "remove-user" {
+			let name = try required("--username")
+			guard Limits.validUsername(name) else {
+				throw ServerFailure(
+					400, "arguments", "Use 3–30 lowercase letters, digits, or underscores for --username.")
+			}
+			let database = try SocialDatabase(directory: directory)
+			let images = try ImageStore(directory: directory, database: database)
+			try await database.removeUser(username: name)
+			try await images.cleanup()
+			print("Removed @\(name) and their posts, images, uploads, likes, and follows.")
 			return
 		}
 		if command == "reset-key" {

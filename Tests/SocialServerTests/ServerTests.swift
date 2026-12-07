@@ -168,6 +168,65 @@ private func failure(_ code: String, _ operation: () async throws -> Void) async
 		#expect(try await f.database.deletePost(post.id, viewer: a.id) == nil)
 	}
 
+	@Test func removingUserDeletesTheirDataAndPreservesOtherMembers() async throws {
+		let f = try Fixture()
+		defer { f.cleanup() }
+		let (alice, key) = try await f.account("alice")
+		let (bobby, _) = try await f.account("bobby")
+		let (charlie, _) = try await f.account("charlie")
+		let (first, firstRequest) = try await f.post(owner: alice.id)
+		let (second, secondRequest) = try await f.post(owner: alice.id)
+		let (kept, keptRequest) = try await f.post(owner: bobby.id)
+		let removedUpload = try await f.images.upload(jpeg(), owner: alice.id)
+		let keptUpload = try await f.images.upload(jpeg(), owner: bobby.id)
+		for (source, target) in [
+			(alice.id, bobby.id), (bobby.id, alice.id), (alice.id, charlie.id),
+			(charlie.id, alice.id), (bobby.id, charlie.id),
+		] {
+			_ = try await f.database.follow(target, viewer: source, enabled: true)
+		}
+		for (viewer, post) in [
+			(alice.id, kept.id), (charlie.id, first.id), (bobby.id, second.id), (charlie.id, kept.id),
+		] {
+			_ = try await f.database.like(post, viewer: viewer, enabled: true)
+		}
+		await failure("not_found") { try await f.database.removeUser(username: "ali") }
+		#expect(try await f.database.members(search: "", viewer: bobby.id).count == 3)
+		try await f.database.removeUser(username: "alice")
+		try await f.images.cleanup()
+		let reopened = try SocialDatabase(directory: f.directory)
+		#expect(try await reopened.members(search: "", viewer: bobby.id).map(\.username) == ["bobby", "charlie"])
+		await failure("not_found") { _ = try await reopened.member(alice.id, viewer: bobby.id) }
+		for post in [first, second] {
+			await failure("not_found") { _ = try await reopened.post(post.id, viewer: bobby.id) }
+		}
+		await failure("invalid_identity") {
+			_ = try await reopened.login(username: "alice", publicKey: key.publicKey.rawRepresentation)
+		}
+		let member = try await reopened.member(bobby.id, viewer: bobby.id)
+		#expect(member.followers == 0 && member.following == 1 && member.postCount == 1)
+		#expect(try await reopened.member(charlie.id, viewer: bobby.id).followers == 1)
+		#expect(try await reopened.member(charlie.id, viewer: bobby.id).following == 0)
+		#expect(try await reopened.post(kept.id, viewer: bobby.id).likeCount == 1)
+		#expect(try await reopened.liveImageIDs() == Set([keptRequest.uploadID, keptUpload.id]))
+		for image in [firstRequest.uploadID, secondRequest.uploadID, removedUpload.id] {
+			for suffix in [".jpg", "-thumb.jpg"] {
+				#expect(
+					!FileManager.default.fileExists(
+						atPath: f.directory.appendingPathComponent("images/\(image)\(suffix)").path))
+			}
+		}
+		#expect(try await f.images.read(postID: kept.id, thumbnail: false).count > 0)
+		#expect(try await f.images.read(postID: kept.id, thumbnail: true).count > 0)
+		let replacement = try await reopened.register(
+			username: "alice", publicKey: Curve25519.Signing.PrivateKey().publicKey.rawRepresentation)
+		#expect(replacement.id != alice.id && replacement.postCount == 0)
+		// Removing a member with no posts still removes their likes and follows.
+		try await reopened.removeUser(username: "charlie")
+		#expect(try await reopened.post(kept.id, viewer: bobby.id).likeCount == 0)
+		#expect(try await reopened.member(bobby.id, viewer: bobby.id).following == 0)
+	}
+
 	@Test func stableChronologicalPagination() async throws {
 		let f = try Fixture()
 		defer { f.cleanup() }
@@ -427,6 +486,8 @@ private func failure(_ code: String, _ operation: () async throws -> Void) async
 			body: Wire.encoder().encode(CreatePost(id: UUID(), uploadID: upload.id, caption: "Persistent")))
 		let locked = try command(["backup", "--data", directory.path, "--to", backup.path])
 		#expect(locked.0 != 0 && locked.1.contains("in use"))
+		let lockedRemoval = try command(["remove-user", "--data", directory.path, "--username", "alice"])
+		#expect(lockedRemoval.0 != 0 && lockedRemoval.1.contains("in use"))
 		first.terminate()
 		first.waitUntilExit()
 		#expect(first.terminationStatus == 0)
@@ -461,6 +522,16 @@ private func failure(_ code: String, _ operation: () async throws -> Void) async
 		restored.terminate()
 		restored.waitUntilExit()
 		#expect(restored.terminationStatus == 0)
+		let missing = try command(["remove-user", "--data", backup.path, "--username", "nobody"])
+		#expect(missing.0 != 0 && missing.1.contains("Member not found"))
+		let invalid = try command(["remove-user", "--data", backup.path, "--username", "Alice"])
+		#expect(invalid.0 != 0 && invalid.1.contains("--username"))
+		let removed = try command(["remove-user", "--data", backup.path, "--username", "alice"])
+		#expect(removed.0 == 0 && removed.1.contains("Removed @alice"))
+		let empty = try SocialDatabase(directory: backup)
+		#expect(try await empty.members(search: "", viewer: UUID()).isEmpty)
+		#expect(
+			try FileManager.default.contentsOfDirectory(atPath: backup.appendingPathComponent("images").path).isEmpty)
 	}
 
 	@Test func configuredBindAddressServesHTTP() async throws {

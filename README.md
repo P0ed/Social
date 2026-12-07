@@ -15,7 +15,7 @@ swift build
 swift run social-server
 ```
 
-With no arguments, the server listens on **100.120.253.83:8080**, stores data in **~/Library/Application Support/SocialServer**, and accepts uploads up to **64 MiB**. The app defaults to **http://100.120.253.83:8080** unless a different address has been saved. Running the SocialServer scheme in Xcode uses the same defaults. `serve` is optional; override individual settings with `--data`, `--host`, `--port`, or `--upload-mib`. For example, `swift run social-server --data "$PWD/.local-data" --host 127.0.0.1 --port 8081` uses a separate development store and port. Use `social-server --help` to display usage without starting the server. Maintenance commands still require an explicit `--data` path.
+With no arguments, the server listens on **100.120.253.83:8080**, stores data in **~/Library/Application Support/SocialServer**, and accepts uploads up to **64 MiB**. The app defaults to **http://100.120.253.83:8080** unless a different address has been saved. Running the SocialServer scheme in Xcode uses the same defaults. `serve` is optional; override individual settings with `--data`, `--host`, `--port`, or `--upload-mib`. For example, `swift run social-server --data "$PWD/.local-data" --host 127.0.0.1 --port 8081` uses a separate development store and port. Use `social-server --help` to display usage without starting the server. The `backup` and `reset-key` commands require an explicit `--data` path; `remove-user` also supports the default store.
 
 For loopback testing in the iOS simulator, start the server with `--host 127.0.0.1` and use `http://127.0.0.1:8080` in the app. HTTP is enabled for both local and remote server addresses. Other devices can connect directly to the Mac’s Tailscale IP on port 8080, or through Tailscale Serve below. HTTPS addresses remain supported when configured. Usernames are immutable and contain 3–30 lowercase ASCII letters, digits, or underscores. The client saves the signing key in non-synchronizing, device-only Keychain storage **before** registering. Preserve the app installation or copy its account key before deleting it.
 
@@ -89,7 +89,15 @@ The separate client SwiftData cache holds up to **128 feed posts per server/acco
 
 ## Operations, backups, and restoration
 
-`social-server --help` lists the three commands. The data directory has an exclusive `flock`; a second server or maintenance command fails while it is in use. SIGINT/SIGTERM stop new work, drain active requests, and shut down NIO. JSON request bodies are limited to 16 KiB, headers to 8 KiB, uploads to the configured cap; requests have idle and total deadlines, with bounded concurrent buffering. The API returns JSON errors and does not log credentials or request bodies.
+To permanently remove an account by its exact username, stop the server and run:
+
+```sh
+social-server remove-user --username alice
+```
+
+This uses the default data directory, `~/Library/Application Support/SocialServer`. Add `--data /path/to/SocialData` for another store. The command removes the account and public key, all its posts and image files, pending uploads, likes, and follows in both directions. Other members' content remains. The removed username can be registered again. The command fails if the store is in use, the username is invalid, or the member does not exist. Restart the server afterward.
+
+`social-server --help` lists the available commands. The data directory has an exclusive `flock`; a second server or maintenance command fails while it is in use. SIGINT/SIGTERM stop new work, drain active requests, and shut down NIO. JSON request bodies are limited to 16 KiB, headers to 8 KiB, uploads to the configured cap; requests have idle and total deadlines, with bounded concurrent buffering. The API returns JSON errors and does not log credentials or request bodies.
 
 For unattended operation, build Release, copy the executable to a stable location, and adapt `Config/org.example.social-server.plist`. Replace every `/ABSOLUTE/PATH`, save it in `~/Library/LaunchAgents/`, then:
 

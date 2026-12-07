@@ -5,14 +5,14 @@ Automated checks were run on macOS 27.2.1 using Xcode 27.2 / Swift 6.4.2. Result
 | Check | Result |
 | --- | --- |
 | Swift Testing client suite | Passing; 9 tests, including clearing every cache namespace and cancelling in-flight requests |
-| Swift Testing server suite | Passing; 12 tests |
+| Swift Testing server suite | Passing; 13 tests, including user removal with related-data cleanup and preservation of other members |
 | HTTPS sent to the HTTP listener, followed by corrected registration with the same key | Passing; TLS error is explained and no account is created until the corrected request succeeds |
 | HTTP hostnames and IP addresses in registration and account-key import | Passing |
 | Explicit server bind address, CLI host argument, and missing-port connection errors | Passing |
 | Server URL independent of credentials and challenge signatures | Passing; separate URL settings persist, exports and challenges omit the URL, and an existing account reconnects through another address with a fresh session |
 | Real HTTP registration, upload, create, feed, image retrieval, second-device identity authentication | Passing through URLSession against the NIO server |
 | Automatic client reauthentication after server restart | Passing |
-| Separate server process: graceful SIGTERM, exclusive maintenance lock, backup, restored disk store, CLI key reset, old key rejection | Passing |
+| Separate server process: graceful SIGTERM, exclusive maintenance lock, backup, restored disk store, CLI key reset, old key rejection, CLI user removal | Passing |
 | Disk feed cache reopen, 128-post pruning, account/server separation, image LRU eviction | Passing |
 | Xcode Social scheme, generic iOS Simulator | Build passes |
 | Xcode Social scheme, My Mac (Designed for iPad) | Build passes |

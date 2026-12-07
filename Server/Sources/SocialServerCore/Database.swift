@@ -43,7 +43,8 @@ public enum SocialSchemaV1: VersionedSchema {
 		public var width: Int
 		public var height: Int
 
-		public init(id: UUID, authorID: UUID, imageID: UUID, createdAt: Date, caption: String?, width: Int, height: Int) {
+		public init(id: UUID, authorID: UUID, imageID: UUID, createdAt: Date, caption: String?, width: Int, height: Int)
+		{
 			self.id = id
 			self.sortID = id.uuidString
 			self.authorID = authorID
@@ -108,7 +109,6 @@ private typealias UploadRow = SocialSchemaV1.UploadRow
 
 @ModelActor
 public actor SocialDatabase {
-
 	public init(directory: URL) throws {
 		try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 		let schema = Schema(versionedSchema: SocialSchemaV1.self)
@@ -208,6 +208,28 @@ public actor SocialDatabase {
 				.first
 		else { throw ServerFailure(404, "not_found", "Member not found.") }
 		u.publicKey = publicKey
+		try commit()
+	}
+
+	public func removeUser(username: String) throws {
+		guard
+			let user =
+				try modelContext.fetch(FetchDescriptor<UserRow>(predicate: #Predicate { $0.username == username }))
+				.first
+		else { throw ServerFailure(404, "not_found", "Member not found.") }
+		let id = user.id
+		let posts = try modelContext.fetch(FetchDescriptor<PostRow>(predicate: #Predicate { $0.authorID == id }))
+		let postIDs = posts.map(\.id)
+		let follows = try modelContext.fetch(
+			FetchDescriptor<FollowRow>(predicate: #Predicate { $0.source == id || $0.target == id }))
+		let likes = try modelContext.fetch(
+			FetchDescriptor<LikeRow>(predicate: #Predicate { $0.userID == id || postIDs.contains($0.postID) }))
+		let uploads = try modelContext.fetch(FetchDescriptor<UploadRow>(predicate: #Predicate { $0.ownerID == id }))
+		likes.forEach { modelContext.delete($0) }
+		follows.forEach { modelContext.delete($0) }
+		uploads.forEach { modelContext.delete($0) }
+		posts.forEach { modelContext.delete($0) }
+		modelContext.delete(user)
 		try commit()
 	}
 
