@@ -4,7 +4,6 @@ import Security
 import SocialShared
 
 public actor Authentication {
-	private let server: String
 	private let database: SocialDatabase
 	private var challenges: [UUID: Challenge] = [:]
 
@@ -15,8 +14,7 @@ public actor Authentication {
 
 	private var tokens: [String: Token] = [:]
 
-	public init(server: String, database: SocialDatabase) {
-		self.server = server
+	public init(database: SocialDatabase) {
 		self.database = database
 	}
 
@@ -30,7 +28,7 @@ public actor Authentication {
 			throw ServerFailure(429, "busy", "Too many authentication attempts. Try again shortly.")
 		}
 		let challenge = Challenge(
-			id: UUID(), nonce: try Self.random(32), operation: request.operation, server: server,
+			id: UUID(), nonce: try Self.random(32), operation: request.operation,
 			username: request.username, publicKey: request.publicKey,
 			expiresAt: Date(timeIntervalSince1970: floor(now.timeIntervalSince1970 + 60)))
 		challenges[challenge.id] = challenge

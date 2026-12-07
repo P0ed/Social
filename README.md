@@ -12,32 +12,32 @@ For command-line server development:
 
 ```sh
 swift build
-swift run social-server serve --data "$PWD/.local-data" --origin http://127.0.0.1:8080
+swift run social-server serve --data "$PWD/.local-data"
 ```
 
 In the iOS simulator, use `http://127.0.0.1:8080` as the server. HTTP is enabled for both local and remote server addresses. Other devices can connect directly to the Mac’s Tailscale IP on port 8080, or through Tailscale Serve below. HTTPS addresses remain supported when configured. Usernames are immutable and contain 3–30 lowercase ASCII letters, digits, or underscores. The client saves the signing key in non-synchronizing, device-only Keychain storage **before** registering. Preserve the app installation or copy its account key before deleting it.
 
-If registration reports a TLS error, check the scheme and port. The backend on port 8080 speaks HTTP. On the server Mac or an iOS simulator, enter `http://127.0.0.1:8080`; HTTPS to that port fails during the TLS handshake. On another device, use the Mac’s Tailscale IP with port 8080 when binding directly, or the address exposed by Tailscale Serve. After a failed registration, edit **Server URL** on the **Finish creating** screen and choose **Retry registration**. The app preserves the saved signing key when correcting this address. There is no need to delete the app or its Keychain item. If the server reports a different configured origin, use that exact address; authentication challenges bind the origin.
+If registration reports a TLS error, check the scheme and port. The backend on port 8080 speaks HTTP. On the server Mac or an iOS simulator, enter `http://127.0.0.1:8080`; HTTPS to that port fails during the TLS handshake. On another device, use the Mac’s Tailscale IP with port 8080 when binding directly, or the address exposed by Tailscale Serve. Set the address in the welcome screen’s **Server** section and choose **Save server URL** before creating or importing an account. After a failed registration, correct and save the address there, then choose **Retry registration**. The app preserves the saved signing key when correcting this address. There is no need to delete the app or its Keychain item.
 
 ## HTTP and sharing
 
 For direct HTTP over Tailscale, bind the backend to the Mac’s Tailscale IP. Replace the example IP with the server Mac’s address, and keep the existing data directory:
 
 ```sh
-swift run social-server serve --data "$HOME/Library/Application Support/SocialServer" --host 100.101.102.103 --port 8080 --origin http://100.101.102.103:8080
+swift run social-server serve --data "$HOME/Library/Application Support/SocialServer" --host 100.101.102.103 --port 8080
 ```
 
-Enter **`http://100.101.102.103:8080`** in the client and allow TCP 8080 in the tailnet policy for the intended members. `--host` controls the listening address, `--port` controls its port, and `--origin` sets the exact URL signed into authentication challenges. Changing `--origin` does not change the listener. An HTTP URL without a port uses port 80. For direct access, the client URL and `--origin` must both include `:8080`. Use `--host 0.0.0.0` to listen on all IPv4 interfaces when needed.
+Enter **`http://100.101.102.103:8080`** in the client and allow TCP 8080 in the tailnet policy for the intended members. `--host` controls the listening address and `--port` controls its port. An HTTP URL without a port uses port 80. For direct access, the client URL must include `:8080`. Use `--host 0.0.0.0` to listen on all IPv4 interfaces when needed.
 
 Alternatively, keep the default loopback listener and forward HTTP port 80 with Tailscale Serve:
 
 ```sh
 tailscale serve --bg --http=80 http://127.0.0.1:8080
 tailscale serve status
-swift run -c release social-server serve --data "$HOME/Library/Application Support/SocialServer" --origin http://YOUR-MAC.YOUR-TAILNET.ts.net
+swift run -c release social-server serve --data "$HOME/Library/Application Support/SocialServer"
 ```
 
-Use the exact HTTP origin printed by `tailscale serve status`. The app currently allows HTTP through its App Transport Security configuration (`NSAllowsArbitraryLoads`). This origin is signed into authentication challenges; all clients must use it. The backend defaults to **127.0.0.1:8080**; `--host` and `--port` can change this. It trusts no identity headers from the proxy. The Mac must stay awake and connected for friends to access it. Tailscale Serve is private to the tailnet; do not enable Funnel.
+Use the exact HTTP origin printed by `tailscale serve status`. The app currently allows HTTP through its App Transport Security configuration (`NSAllowsArbitraryLoads`). The server URL is a client connection setting, independent of usernames and signing keys. Clients may use different reachable addresses for the same server. The backend defaults to **127.0.0.1:8080**; `--host` and `--port` can change this. It trusts no identity headers from the proxy. The Mac must stay awake and connected for friends to access it. Tailscale Serve is private to the tailnet; do not enable Funnel.
 
 Share the server machine with friends using Tailscale machine sharing, or invite them into your tailnet. Each client must accept the share and connect Tailscale. Replace any permissive/default allow-all access policy with narrowly scoped grants. For example, merge this into your tailnet policy using the actual identities and machine address:
 
@@ -57,11 +57,13 @@ This example grants the Tailscale Serve port, **80**. For a direct listener on t
 
 ## Accounts and recovery
 
-Account → **Copy account key** exports a versioned text credential containing the server, username, account ID, and Ed25519 private key. The user-initiated copy allows Universal Clipboard and expires after two minutes. On the other device choose **Import account key**, then Paste. Import signs in and checks the account ID before replacing the local credential. Private keys never go to the server.
+Account → **Copy account key** exports a versioned text credential containing the username, account ID, and Ed25519 private key. The server address is saved separately on each device. The user-initiated copy allows Universal Clipboard and expires after two minutes. On the other device set and save its server URL, then choose **Import account key** and Paste. Import signs in and checks the account ID before replacing the local credential. Private keys never go to the server.
 
-The app signs one-use 60-second challenges for registration and login. Challenges bind operation, origin, username, public key, and nonce with a domain-separated deterministic encoding. Bearer tokens are random, in-memory, and last one hour. The client renews automatically and reauthenticates after server restarts. Session logout is available through the API. There is no password or email recovery.
+The app signs one-use 60-second challenges for registration and login. Challenges bind operation, username, public key, nonce, challenge ID, and expiry with a domain-separated deterministic encoding. Bearer tokens are random, in-memory, and last one hour. The client renews automatically and reauthenticates after server restarts. Session logout is available through the API. There is no password or email recovery.
 
-Account → **Remove account** clears all saved account keys (including any older recovery key), drafts, cached posts, images, and session credentials from this device, then returns to the welcome screen. Removal works offline and leaves the server account and its content intact. Copy and save the account key before removing it if you want to sign in again.
+Account → **Server** → **Save server URL** changes the address at any time without replacing the username or signing key. The app cancels requests to the old address, discards its session token, and reconnects using the same account. Address changes are saved even when offline. Cached content and drafts remain scoped to their server address and account.
+
+Account → **Remove account** clears the server setting, all saved account keys (including any older recovery key), drafts, cached posts, images, and session credentials from this device, then returns to the welcome screen. Removal works offline and leaves the server account and its content intact. Copy and save the account key before removing it if you want to sign in again.
 
 For help recovering an account, email [poed@me.com](mailto:poed@me.com). The Account and welcome screens include this contact link.
 
@@ -87,7 +89,7 @@ The separate client SwiftData cache holds up to **128 feed posts per server/acco
 
 `social-server --help` lists the three commands. The data directory has an exclusive `flock`; a second server or maintenance command fails while it is in use. SIGINT/SIGTERM stop new work, drain active requests, and shut down NIO. JSON request bodies are limited to 16 KiB, headers to 8 KiB, uploads to the configured cap; requests have idle and total deadlines, with bounded concurrent buffering. The API returns JSON errors and does not log credentials or request bodies.
 
-For unattended operation, build Release, copy the executable to a stable location, and adapt `Config/org.example.social-server.plist`. Replace every `/ABSOLUTE/PATH` and the origin, save it in `~/Library/LaunchAgents/`, then:
+For unattended operation, build Release, copy the executable to a stable location, and adapt `Config/org.example.social-server.plist`. Replace every `/ABSOLUTE/PATH`, save it in `~/Library/LaunchAgents/`, then:
 
 ```sh
 launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/org.example.social-server.plist"
@@ -103,7 +105,7 @@ social-server backup --data /path/to/SocialData --to /path/to/new-backup-directo
 
 Backup copies the complete stopped store, including SQLite WAL/SHM sidecars and image files, through a temporary directory, then atomically renames it. The destination must be new and outside the data directory. Backups contain member content and public keys; protect them like the original data.
 
-To restore, stop/unload the server, rename the current data directory as a rollback copy, copy the **entire** backup into its place, set permissions so only the server user can access it (`chmod -R go-rwx /path/to/SocialData`), and restart with the same origin. Do not cherry-pick only `Social.store`; WAL files can contain committed changes. Verify sign-in, a full image, and a thumbnail before deleting the rollback copy. Client signing keys are stored on devices and are not part of server backups.
+To restore, stop/unload the server, rename the current data directory as a rollback copy, copy the **entire** backup into its place, set permissions so only the server user can access it (`chmod -R go-rwx /path/to/SocialData`), and restart the server. Do not cherry-pick only `Social.store`; WAL files can contain committed changes. Verify sign-in, a full image, and a thumbnail before deleting the rollback copy. Client signing keys are stored on devices and are not part of server backups.
 
 ## Validation
 

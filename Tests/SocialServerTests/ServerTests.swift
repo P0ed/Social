@@ -18,7 +18,7 @@ private struct Fixture {
 	init() throws {
 		directory = FileManager.default.temporaryDirectory.appendingPathComponent("social-test-\(UUID())")
 		database = try SocialDatabase(directory: directory)
-		auth = Authentication(server: "https://social.test", database: database)
+		auth = Authentication(database: database)
 		images = try ImageStore(directory: directory, database: database)
 		router = Router(database: database, auth: auth, images: images)
 	}
@@ -45,6 +45,7 @@ private struct Fixture {
 		return (try await database.createPost(request, viewer: owner, now: now), request)
 	}
 }
+
 private func jpeg(width: Int = 24, height: Int = 40, orientation: Int = 1) throws -> Data {
 	let c = CGContext(
 		data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
@@ -62,6 +63,7 @@ private func jpeg(width: Int = 24, height: Int = 40, orientation: Int = 1) throw
 	#expect(CGImageDestinationFinalize(out))
 	return data as Data
 }
+
 private func failure(_ code: String, _ operation: () async throws -> Void) async {
 	do {
 		try await operation()
@@ -78,14 +80,13 @@ private func failure(_ code: String, _ operation: () async throws -> Void) async
 		let f = try Fixture()
 		defer { f.cleanup() }
 		let key = Curve25519.Signing.PrivateKey(), now = Date()
-		for field in ["username", "server", "publicKey", "operation", "nonce", "expiry"] {
+		for field in ["id", "username", "publicKey", "operation", "nonce", "expiry"] {
 			let c = try await f.auth.challenge(
 				ChallengeRequest(operation: .register, username: "alice", publicKey: key.publicKey.rawRepresentation),
 				now: now)
 			let tampered = Challenge(
-				id: c.id, nonce: field == "nonce" ? Data(repeating: 0, count: 32) : c.nonce,
+				id: field == "id" ? UUID() : c.id, nonce: field == "nonce" ? Data(repeating: 0, count: 32) : c.nonce,
 				operation: field == "operation" ? .login : c.operation,
-				server: field == "server" ? "https://evil.test" : c.server,
 				username: field == "username" ? "bob" : c.username,
 				publicKey: field == "publicKey"
 					? Curve25519.Signing.PrivateKey().publicKey.rawRepresentation : c.publicKey,
@@ -156,7 +157,7 @@ private func failure(_ code: String, _ operation: () async throws -> Void) async
 		await failure("unauthorized") { _ = try await f.auth.authenticate("Bearer " + s.token, now: s.expiresAt) }
 		await f.auth.logout("Bearer " + s.token)
 		await failure("unauthorized") { _ = try await f.auth.authenticate("Bearer " + s.token) }
-		let restarted = Authentication(server: "https://social.test", database: f.database)
+		let restarted = Authentication(database: f.database)
 		await failure("unauthorized") { _ = try await restarted.authenticate("Bearer " + s.token) }
 		let replacement = Curve25519.Signing.PrivateKey()
 		try await f.database.resetKey(username: "alice", publicKey: replacement.publicKey.rawRepresentation)
@@ -283,13 +284,14 @@ private func failure(_ code: String, _ operation: () async throws -> Void) async
 		let f = try Fixture()
 		defer { f.cleanup() }
 		let port = Int.random(in: 40_000...59_999), origin = "http://127.0.0.1:\(port)"
-		let auth = Authentication(server: origin, database: f.database)
+		let auth = Authentication(database: f.database)
 		let server = try await HTTPServer.start(
 			router: Router(database: f.database, auth: auth, images: f.images), port: port)
 		do {
-			let pending = try IdentityVault.generate(server: "https://127.0.0.1:\(port)", username: "alice")
+			let pending = try IdentityVault.generate(username: "alice")
 			do {
-				_ = try await APIClient(identity: pending).authenticate(operation: .register)
+				_ = try await APIClient(server: "https://127.0.0.1:\(port)", identity: pending)
+					.authenticate(operation: .register)
 				Issue.record("Expected HTTPS against the HTTP listener to fail")
 			} catch let error as APIError {
 				#expect(error.code == "tls_failed")
@@ -297,16 +299,10 @@ private func failure(_ code: String, _ operation: () async throws -> Void) async
 				#expect(error.message.contains("server's HTTP address"))
 			}
 			#expect(try await f.database.members(search: "", viewer: UUID()).isEmpty)
-			let corrected = try pending.changingRegistrationServer(to: origin)
-			#expect(corrected.privateKey == pending.privateKey)
-			let session = try await APIClient(identity: corrected).authenticate(operation: .register)
+			let session = try await APIClient(server: origin, identity: pending).authenticate(operation: .register)
 			#expect(session.member.username == "alice")
 			let expectedKey = try IdentityVault.publicKey(pending)
 			#expect(try await f.database.login(username: "alice", publicKey: expectedKey).id == session.member.id)
-			let registered = AccountExport(
-				server: origin, username: "alice", accountID: session.member.id, privateKey: pending.privateKey)
-			#expect(throws: APIError.self) { try registered.changingRegistrationServer(to: "https://other.test") }
-			#expect(throws: FormatError.self) { try pending.changingRegistrationServer(to: "ftp://other.test") }
 			try await server.stop()
 		} catch {
 			try? await server.stop()
@@ -314,23 +310,40 @@ private func failure(_ code: String, _ operation: () async throws -> Void) async
 		}
 	}
 
-	@Test func clientReportsConfiguredOriginWhenUsingAnAlias() async throws {
+	@Test func clientCanChangeServerURLWithoutChangingIdentity() async throws {
 		let f = try Fixture()
 		defer { f.cleanup() }
-		let server = try await HTTPServer.start(router: f.router, port: 0)
+		let first = try await HTTPServer.start(router: f.router, port: 0)
+		let second = try await HTTPServer.start(router: f.router, port: 0)
 		do {
-			let identity = try IdentityVault.generate(server: "http://127.0.0.1:\(server.port!)", username: "alice")
-			do {
-				_ = try await APIClient(identity: identity).authenticate(operation: .register)
-				Issue.record("Expected a challenge audience mismatch")
-			} catch let error as APIError {
-				#expect(error.code == "server_address_mismatch")
-				#expect(error.message.contains("https://social.test"))
-			}
-			#expect(try await f.database.members(search: "", viewer: UUID()).isEmpty)
-			try await server.stop()
+			let originalURL = "http://127.0.0.1:\(first.port!)"
+			let changedURL = "http://127.0.0.1:\(second.port!)"
+			let pending = try IdentityVault.generate(username: "alice")
+			let original = try APIClient(server: originalURL, identity: pending)
+			let session = try await original.authenticate(operation: .register)
+			let identity = AccountExport(
+				username: "alice", accountID: session.member.id, privateKey: pending.privateKey)
+			let (post, _) = try await f.post(owner: session.member.id)
+			let exported = try identity.text()
+			await original.invalidate()
+			let changed = try APIClient(server: changedURL, identity: identity)
+			let renewed = try await changed.authenticate()
+			#expect(renewed.member.id == session.member.id)
+			#expect(renewed.token != session.token)
+			#expect(changed.identity.privateKey == pending.privateKey)
+			#expect(try changed.identity.text() == exported)
+			let feed: Page<Post> = try await changed.request("/v1/feed")
+			#expect(feed.items.first?.id == post.id)
+			let challenge = try await f.auth.challenge(
+				ChallengeRequest(operation: .login, username: "alice", publicKey: IdentityVault.publicKey(identity)))
+			let json = try #require(
+				JSONSerialization.jsonObject(with: Wire.encoder().encode(challenge)) as? [String: Any])
+			#expect(json["server"] == nil)
+			try await first.stop()
+			try await second.stop()
 		} catch {
-			try? await server.stop()
+			try? await first.stop()
+			try? await second.stop()
 			throw error
 		}
 	}
@@ -339,21 +352,21 @@ private func failure(_ code: String, _ operation: () async throws -> Void) async
 		let f = try Fixture()
 		defer { f.cleanup() }
 		let port = Int.random(in: 40_000...59_999), origin = "http://127.0.0.1:\(port)"
-		let auth = Authentication(server: origin, database: f.database)
+		let auth = Authentication(database: f.database)
 		let router = Router(database: f.database, auth: auth, images: f.images)
 		let server = try await HTTPServer.start(router: router, port: port)
-		let pending = try IdentityVault.generate(server: origin, username: "alice")
-		let registration = APIClient(identity: pending)
+		let pending = try IdentityVault.generate(username: "alice")
+		let registration = try APIClient(server: origin, identity: pending)
 		let session = try await registration.authenticate(operation: .register)
 		let identity = AccountExport(
-			server: origin, username: "alice", accountID: session.member.id, privateKey: pending.privateKey)
-		let client = APIClient(identity: identity, session: session)
+			username: "alice", accountID: session.member.id, privateKey: pending.privateKey)
+		let client = try APIClient(server: origin, identity: identity, session: session)
 		let upload: Upload = try await client.request(
 			"/v1/uploads", method: "POST", body: jpeg(), contentType: "image/jpeg")
 		let request = CreatePost(id: UUID(), uploadID: upload.id, caption: "Across a restart")
 		let post: Post = try await client.request("/v1/posts", method: "POST", body: Wire.encoder().encode(request))
 		try await server.stop()
-		let freshAuth = Authentication(server: origin, database: f.database)
+		let freshAuth = Authentication(database: f.database)
 		let restarted = try await HTTPServer.start(
 			router: Router(database: f.database, auth: freshAuth, images: f.images), port: port)
 		do {
@@ -364,12 +377,12 @@ private func failure(_ code: String, _ operation: () async throws -> Void) async
 			#expect(retry.id == post.id)
 			#expect(try await client.jpeg("/v1/posts/\(post.id)/image").count > 0)
 			let imported = try AccountExport.parse(identity.text())
-			let secondDevice = APIClient(identity: imported)
+			let secondDevice = try APIClient(server: origin, identity: imported)
 			#expect(try await secondDevice.authenticate().member.id == session.member.id)
 			let wrongID = AccountExport(
-				server: origin, username: "alice", accountID: UUID(), privateKey: pending.privateKey)
+				username: "alice", accountID: UUID(), privateKey: pending.privateKey)
 			do {
-				_ = try await APIClient(identity: wrongID).authenticate()
+				_ = try await APIClient(server: origin, identity: wrongID).authenticate()
 				Issue.record("Expected account mismatch")
 			} catch let e as APIError {
 				#expect(e.code == "account_mismatch")
@@ -412,7 +425,7 @@ private func failure(_ code: String, _ operation: () async throws -> Void) async
 			let process = Process()
 			process.executableURL = binary
 			process.arguments = [
-				"serve", "--data", path.path, "--origin", origin, "--host", "127.0.0.1", "--port", String(port),
+				"serve", "--data", path.path, "--host", "127.0.0.1", "--port", String(port),
 			]
 			process.standardOutput = FileHandle.nullDevice
 			process.standardError = FileHandle.nullDevice
@@ -440,8 +453,8 @@ private func failure(_ code: String, _ operation: () async throws -> Void) async
 				first.waitUntilExit()
 			}
 		}
-		let pending = try IdentityVault.generate(server: origin, username: "alice")
-		let client = APIClient(identity: pending)
+		let pending = try IdentityVault.generate(username: "alice")
+		let client = try APIClient(server: origin, identity: pending)
 		let registration = try await client.authenticate(operation: .register)
 		let upload: Upload = try await client.request(
 			"/v1/uploads", method: "POST", body: jpeg(), contentType: "image/jpeg")
@@ -469,9 +482,9 @@ private func failure(_ code: String, _ operation: () async throws -> Void) async
 			}
 		}
 		let recovered = AccountExport(
-			server: origin, username: "alice", accountID: registration.member.id,
+			username: "alice", accountID: registration.member.id,
 			privateKey: replacement.rawRepresentation)
-		let newClient = APIClient(identity: recovered)
+		let newClient = try APIClient(server: origin, identity: recovered)
 		let feed: Page<Post> = try await newClient.request("/v1/feed")
 		#expect(feed.items.first?.id == post.id)
 		#expect(try await newClient.jpeg("/v1/posts/\(post.id)/thumbnail").count > 0)

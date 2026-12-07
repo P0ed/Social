@@ -3,13 +3,15 @@ import CryptoKit
 import SocialShared
 
 public actor APIClient {
-	public let identity: AccountExport
+	public nonisolated let server: String
+	public nonisolated let identity: AccountExport
 	private let network: URLSession
 	private var session: Session?
 	private var renewal: Task<Session, Error>?
 	private var invalidated = false
 
-	public init(identity: AccountExport, session: Session? = nil, network: URLSession? = nil) {
+	public init(server: String, identity: AccountExport, session: Session? = nil, network: URLSession? = nil) throws {
+		self.server = try Wire.origin(server)
 		self.identity = identity
 		self.session = session
 		self.network = network ?? URLSession(configuration: .ephemeral)
@@ -22,8 +24,10 @@ public actor APIClient {
 			try checkActive()
 			return value
 		}
-		let identity = self.identity, network = self.network
-		let task = Task { try await Self.prove(identity: identity, operation: operation, network: network) }
+		let server = self.server, identity = self.identity, network = self.network
+		let task = Task {
+			try await Self.prove(server: server, identity: identity, operation: operation, network: network)
+		}
 		renewal = task
 		do {
 			let value = try await task.value
@@ -37,20 +41,16 @@ public actor APIClient {
 		}
 	}
 
-	private static func prove(identity: AccountExport, operation: AuthOperation, network: URLSession) async throws
+	private static func prove(server: String, identity: AccountExport, operation: AuthOperation, network: URLSession)
+		async throws
 		-> Session
 	{
 		let key = try Curve25519.Signing.PrivateKey(rawRepresentation: identity.privateKey)
 		let challengeBody = ChallengeRequest(
 			operation: operation, username: identity.username, publicKey: key.publicKey.rawRepresentation)
 		let c: Challenge = try await raw(
-			origin: identity.server, path: "/v1/auth/challenge", method: "POST",
+			origin: server, path: "/v1/auth/challenge", method: "POST",
 			body: Wire.encoder().encode(challengeBody), network: network)
-		guard c.server == identity.server else {
-			throw APIError(
-				"server_address_mismatch",
-				"This server is configured for \(c.server). Use that exact server address and retry.")
-		}
 		guard c.username == identity.username, c.publicKey == key.publicKey.rawRepresentation,
 			c.operation == operation, c.nonce.count == 32, c.expiresAt > Date(), c.expiresAt.timeIntervalSinceNow <= 61
 		else {
@@ -58,7 +58,7 @@ public actor APIClient {
 		}
 		let proof = AuthProof(challengeID: c.id, signature: try key.signature(for: c.signingBytes()))
 		let value: Session = try await raw(
-			origin: identity.server, path: operation == .register ? "/v1/auth/register" : "/v1/auth/session",
+			origin: server, path: operation == .register ? "/v1/auth/register" : "/v1/auth/session",
 			method: "POST", body: Wire.encoder().encode(proof), network: network)
 		if let expected = identity.accountID, value.member.id != expected {
 			throw APIError("account_mismatch", "This key authenticated a different account.")
@@ -83,7 +83,7 @@ public actor APIClient {
 		let token = try await bearer()
 		do {
 			return try await Self.raw(
-				origin: identity.server, path: path, method: method, body: body, contentType: contentType, token: token,
+				origin: server, path: path, method: method, body: body, contentType: contentType, token: token,
 				network: network)
 		} catch let e as APIError where e.code == "unauthorized" {
 			// A restart drops all server sessions. Reauthenticate once, retaining the exact request for idempotent retry.
@@ -92,7 +92,7 @@ public actor APIClient {
 			}
 			let fresh = try await bearer()
 			return try await Self.raw(
-				origin: identity.server, path: path, method: method, body: body, contentType: contentType, token: fresh,
+				origin: server, path: path, method: method, body: body, contentType: contentType, token: fresh,
 				network: network)
 		}
 	}
@@ -101,20 +101,20 @@ public actor APIClient {
 		let token = try await bearer()
 		do {
 			return try await Self.bytes(
-				origin: identity.server, path: path, method: "GET", token: token, network: network)
+				origin: server, path: path, method: "GET", token: token, network: network)
 		} catch let e as APIError where e.code == "unauthorized" {
 			if session?.token == token {
 				session = nil
 			}
 			return try await Self.bytes(
-				origin: identity.server, path: path, method: "GET", token: bearer(), network: network)
+				origin: server, path: path, method: "GET", token: bearer(), network: network)
 		}
 	}
 
 	public func logout() async {
 		if let session {
 			let _: Empty? = try? await Self.raw(
-				origin: identity.server, path: "/v1/auth/session", method: "DELETE", token: session.token,
+				origin: server, path: "/v1/auth/session", method: "DELETE", token: session.token,
 				network: network)
 		}
 		session = nil
@@ -185,7 +185,7 @@ public actor APIClient {
 					"For local testing on the server Mac or a simulator, enter the HTTP address printed by the server (usually http://127.0.0.1:8080). For another device, use the server's HTTP address."
 			} else {
 				help =
-					"Use the server's HTTP address if HTTPS has not been configured. The address must match the server's configured origin."
+					"Use the server's HTTP address if HTTPS has not been configured."
 			}
 			throw APIError("tls_failed", "Could not establish a trusted HTTPS connection to \(origin). \(help)")
 		}

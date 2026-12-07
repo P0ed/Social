@@ -14,6 +14,7 @@ struct ImportKeyView: View {
 				if let error = model.error {
 					Text(error).foregroundStyle(.red)
 				}
+				Section("Server") { ServerControls() }
 				Section("Account key") {
 					PasteButton(payloadType: String.self) { values in
 						if let first = values.first {
@@ -41,7 +42,7 @@ struct ImportKeyView: View {
 						}
 					}
 				}
-				.disabled(text.isEmpty || model.busy)
+				.disabled(text.isEmpty || model.busy || model.serverURL.isEmpty)
 			}
 			.navigationTitle("Import account")
 			.toolbar {

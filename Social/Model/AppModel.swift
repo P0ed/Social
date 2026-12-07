@@ -7,6 +7,7 @@ import SocialClientCore
 @MainActor @Observable
 final class AppModel {
 	var identity: AccountExport?
+	private(set) var serverURL = ServerSettings.load()
 	var me: Member?
 	var feed: [Post] = []
 	var people: [Member] = []
@@ -44,7 +45,7 @@ final class AppModel {
 			imageCache = try ImageCache(directory: files.appendingPathComponent("images"))
 			identity = try IdentityVault.load()
 			if let identity {
-				api = APIClient(identity: identity)
+				api = serverURL.isEmpty ? nil : try APIClient(server: serverURL, identity: identity)
 				if let id = identity.accountID {
 					me = Member(id: id, username: identity.username)
 				}
@@ -56,8 +57,8 @@ final class AppModel {
 	}
 
 	var namespace: String? {
-		guard let identity, let id = identity.accountID else { return nil }
-		return FeedCache.namespace(server: identity.server, account: id)
+		guard !serverURL.isEmpty, let id = identity?.accountID else { return nil }
+		return FeedCache.namespace(server: serverURL, account: id)
 	}
 
 	var draftURL: URL? {
@@ -99,42 +100,69 @@ final class AppModel {
 		await refresh()
 	}
 
-	func register(server: String, username: String) async {
+	func register(username: String) async {
 		guard !busy else { return }
 		busy = true
 		error = nil
 		defer { busy = false }
 		do {
-			let new = try IdentityVault.generate(server: server, username: username)
+			_ = try Wire.origin(serverURL)
+			let new = try IdentityVault.generate(username: username)
 			// Commit the key before the first registration request. A lost response must never lose an account.
 			try IdentityVault.save(new)
-			install(new, session: nil)
+			try await install(new, session: nil)
 			try await finishRegistration()
 		} catch {
 			self.error = error.localizedDescription
 		}
 	}
 
-	func retryRegistration(server: String) async {
+	func retryRegistration() async {
 		guard !busy else { return }
 		busy = true
 		error = nil
 		defer { busy = false }
 		do {
-			guard let identity else { return }
-			let corrected = try identity.changingRegistrationServer(to: server)
-			if corrected.server != identity.server {
-				try IdentityVault.save(corrected)
-				install(corrected, session: nil)
-			}
 			try await finishRegistration()
+		} catch {
+			self.error = error.localizedDescription
+		}
+	}
+
+	func changeServerURL(_ address: String) async {
+		guard !busy else { return }
+		busy = true
+		error = nil
+		defer { busy = false }
+		do {
+			let server = try Wire.origin(address)
+			guard server != serverURL else { return }
+			saveDraft()
+			let previousAPI = api
+			generation = UUID()
+			serverURL = try ServerSettings.save(server)
+			api = try identity.map { try APIClient(server: server, identity: $0) }
+			me = identity.flatMap { value in value.accountID.map { Member(id: $0, username: value.username) } }
+			feed = []
+			people = []
+			cursor = nil
+			hasMore = false
+			mutations = []
+			loadingFeed = false
+			stale = true
+			status = "Connecting…"
+			loadDraft()
+			await previousAPI?.invalidate()
+			if identity?.accountID != nil {
+				Task { await start() }
+			}
 		} catch {
 			self.error = error.localizedDescription
 		}
 	}
 
 	private func finishRegistration() async throws {
-		guard let identity, let api else { return }
+		guard let identity, let api else { throw FormatError.invalidServer }
 		let session: Session
 		do {
 			session = try await api.authenticate(operation: .register)
@@ -150,10 +178,10 @@ final class AppModel {
 		}
 		pendingNameConflict = false
 		let ready = AccountExport(
-			server: identity.server, username: identity.username, accountID: session.member.id,
+			username: identity.username, accountID: session.member.id,
 			privateKey: identity.privateKey)
 		try IdentityVault.save(ready)
-		install(ready, session: session)
+		try await install(ready, session: session)
 		await start()
 	}
 
@@ -167,9 +195,9 @@ final class AppModel {
 				throw APIError("invalid_username", "Use 3–30 lowercase letters, digits, or underscores.")
 			}
 			let updated = AccountExport(
-				server: identity.server, username: username, accountID: nil, privateKey: identity.privateKey)
+				username: username, accountID: nil, privateKey: identity.privateKey)
 			try IdentityVault.save(updated)
-			install(updated, session: nil)
+			try await install(updated, session: nil)
 			try await finishRegistration()
 		} catch {
 			self.error = error.localizedDescription
@@ -183,33 +211,36 @@ final class AppModel {
 		defer { busy = false }
 		do {
 			let incoming = try AccountExport.parse(text)
-			let candidate = APIClient(identity: incoming)
+			let candidate = try APIClient(server: serverURL, identity: incoming)
 			let session = try await candidate.authenticate()
 			let ready = AccountExport(
-				server: incoming.server, username: incoming.username, accountID: session.member.id,
+				username: incoming.username, accountID: session.member.id,
 				privateKey: incoming.privateKey)
 			// Authentication and account ID validation have succeeded; only now replace the active key.
 			try IdentityVault.save(ready)
-			install(ready, session: session)
+			try await install(ready, session: session)
 			await start()
 		} catch {
 			self.error = error.localizedDescription
 		}
 	}
 
-	private func install(_ identity: AccountExport, session: Session?) {
+	private func install(_ identity: AccountExport, session: Session?) async throws {
 		saveDraft()
 		generation = UUID()
+		let previousAPI = api
 		self.identity = identity
-		api = APIClient(identity: identity, session: session)
+		api = try APIClient(server: serverURL, identity: identity, session: session)
 		me = session?.member ?? identity.accountID.map { Member(id: $0, username: identity.username) }
 		feed = []
 		people = []
 		cursor = nil
 		hasMore = false
+		mutations = []
 		stale = true
 		loadingFeed = false
 		loadDraft()
+		await previousAPI?.invalidate()
 	}
 
 	func removeAccount() async -> Bool {
@@ -243,6 +274,8 @@ final class AppModel {
 			}
 			// Clear both active and replacement keys after the disk cleanup succeeds.
 			try IdentityVault.removeAll()
+			ServerSettings.remove()
+			serverURL = ""
 			identity = nil
 			me = nil
 			feed = []
@@ -257,7 +290,7 @@ final class AppModel {
 			return true
 		} catch {
 			if let identity {
-				api = APIClient(identity: identity)
+				api = try? APIClient(server: serverURL, identity: identity)
 			}
 			self.error =
 				"Could not clear all data from this device. Try removing the account again. \(error.localizedDescription)"
@@ -345,8 +378,12 @@ final class AppModel {
 	func follow(_ member: Member) async {
 		let key = "follow:\(member.id)"
 		guard let api, mutations.insert(key).inserted else { return }
-		defer { mutations.remove(key) }
 		let generation = self.generation
+		defer {
+			if generation == self.generation {
+				mutations.remove(key)
+			}
+		}
 		var optimistic = member
 		optimistic.isFollowing.toggle()
 		optimistic.followers += optimistic.isFollowing ? 1 : -1
@@ -376,8 +413,12 @@ final class AppModel {
 	func like(_ post: Post) async -> Post {
 		let key = "like:\(post.id)"
 		guard let api, mutations.insert(key).inserted else { return post }
-		defer { mutations.remove(key) }
 		let generation = self.generation
+		defer {
+			if generation == self.generation {
+				mutations.remove(key)
+			}
+		}
 		var optimistic = post
 		optimistic.isLiked.toggle()
 		optimistic.likeCount += optimistic.isLiked ? 1 : -1

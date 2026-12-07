@@ -70,8 +70,8 @@ struct ProfileView: View {
 				Form {
 					Section {
 						Text("@\(shown.username)")
-						Text(model.identity?.server ?? "").font(.caption)
 					}
+					Section("Server") { ServerControls() }
 					Section { AccountKeyControls() }
 					Section { Button("Import account key") { importing = true } }
 					Section { RecoveryControls() }
@@ -79,7 +79,7 @@ struct ProfileView: View {
 				}
 				.navigationTitle("Account").toolbar { Button("Done") { settings = false } }
 				.sheet(isPresented: $importing) { ImportKeyView() }
-				.interactiveDismissDisabled(model.removingAccount)
+				.interactiveDismissDisabled(model.busy)
 			}
 		}
 	}

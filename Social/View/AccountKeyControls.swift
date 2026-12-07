@@ -21,7 +21,7 @@ struct AccountKeyControls: View {
 			}
 		}
 		Text(
-			"This key gives access to your account. Paste it on your other device to sign in. The clipboard copy expires in two minutes."
+			"This key gives access to your account. Set the server URL on your other device, then paste this key to sign in. The clipboard copy expires in two minutes."
 		)
 		.font(.caption).foregroundStyle(.secondary)
 	}

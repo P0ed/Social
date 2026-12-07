@@ -10,8 +10,7 @@ import SocialShared
 @Suite(.serialized) struct ClientTests {
 	@Test func accountExportRoundTripAndValidation() throws {
 		let identity = try IdentityVault.generate(
-			server: "https://SOCIAL.test:443/", username: "alice", accountID: UUID())
-		#expect(identity.server == "https://social.test")
+			username: "alice", accountID: UUID())
 		let decoded = try AccountExport.parse(identity.text())
 		#expect(decoded == identity)
 		#expect(try IdentityVault.publicKey(decoded) == IdentityVault.publicKey(identity))
@@ -25,21 +24,31 @@ import SocialShared
 		#expect(Limits.validUsername("alice_123"))
 	}
 
-	@Test func httpServerAddressesWorkForRegistrationAndKeyImport() throws {
+	@Test func serverSettingsAreIndependentOfExportedKeys() throws {
+		let suite = "social-settings-test-\(UUID())"
+		let defaults = try #require(UserDefaults(suiteName: suite))
+		defer { defaults.removePersistentDomain(forName: suite) }
+		let identity = try IdentityVault.generate(username: "alice", accountID: UUID())
+		let exported = try identity.text()
+		let json = try #require(JSONSerialization.jsonObject(with: Wire.encoder().encode(identity)) as? [String: Any])
+		#expect(json["server"] == nil)
+		#expect(ServerSettings.load(defaults: defaults).isEmpty)
 		for address in ["HTTP://SOCIAL.test:8080/", "http://192.168.1.10:8080", "http://social.local:8080"] {
-			let identity = try IdentityVault.generate(server: address, username: "alice")
-			#expect(identity.server.hasPrefix("http://"))
-			#expect(try AccountExport.parse(identity.text()) == identity)
-			let corrected = try identity.changingRegistrationServer(to: "http://other.test:8080")
-			#expect(corrected.server == "http://other.test:8080")
-			#expect(corrected.privateKey == identity.privateKey)
+			let saved = try ServerSettings.save(address, defaults: defaults)
+			#expect(ServerSettings.load(defaults: defaults) == saved)
+			#expect(try identity.text() == exported)
+			#expect(try AccountExport.parse(exported) == identity)
+			#expect(try APIClient(server: saved, identity: identity).server == saved)
 		}
-		#expect(try Wire.origin("HTTP://SOCIAL.test:8080/") == "http://social.test:8080")
 		for invalid in [
 			"ftp://social.test", "file:///tmp/server", "http://user:password@social.test", "http://social.test/path",
 		] {
-			#expect(throws: FormatError.self) { try Wire.origin(invalid) }
+			#expect(throws: FormatError.self) { try ServerSettings.save(invalid, defaults: defaults) }
+			#expect(throws: FormatError.self) { try APIClient(server: invalid, identity: identity) }
 		}
+		#expect(ServerSettings.load(defaults: defaults) == "http://social.local:8080")
+		ServerSettings.remove(defaults: defaults)
+		#expect(ServerSettings.load(defaults: defaults).isEmpty)
 	}
 
 	@Test func connectionRefusedExplainsTheMissingServerPort() async throws {
@@ -48,9 +57,10 @@ import SocialShared
 		let network = URLSession(configuration: configuration)
 		defer { network.invalidateAndCancel() }
 		for address in ["http://100.120.253.83", "http://100.120.253.83:8080"] {
-			let identity = try IdentityVault.generate(server: address, username: "alice")
+			let identity = try IdentityVault.generate(username: "alice")
 			do {
-				_ = try await APIClient(identity: identity, network: network).authenticate(operation: .register)
+				_ = try await APIClient(server: address, identity: identity, network: network)
+					.authenticate(operation: .register)
 				Issue.record("Expected connection refusal")
 			} catch let error as APIError {
 				#expect(error.code == "connection_failed")
@@ -146,11 +156,12 @@ import SocialShared
 		let configuration = URLSessionConfiguration.ephemeral
 		configuration.protocolClasses = [ConnectionRefusedProtocol.self]
 		let network = URLSession(configuration: configuration)
-		let identity = try IdentityVault.generate(server: "https://social.test", username: "alice", accountID: UUID())
+		let identity = try IdentityVault.generate(username: "alice", accountID: UUID())
 		let session = Session(
 			token: "saved-token", expiresAt: Date().addingTimeInterval(3_600),
 			member: Member(id: identity.accountID!, username: identity.username))
-		let client = APIClient(identity: identity, session: session, network: network)
+		let client = try APIClient(
+			server: "https://social.test", identity: identity, session: session, network: network)
 		await client.invalidate()
 		await client.invalidate()
 		await #expect(throws: CancellationError.self) { try await client.authenticate() }
@@ -164,11 +175,12 @@ import SocialShared
 		let configuration = URLSessionConfiguration.ephemeral
 		configuration.protocolClasses = [PendingRequestProtocol.self]
 		let network = URLSession(configuration: configuration)
-		let identity = try IdentityVault.generate(server: "https://social.test", username: "alice", accountID: UUID())
+		let identity = try IdentityVault.generate(username: "alice", accountID: UUID())
 		let session = Session(
 			token: "saved-token", expiresAt: Date().addingTimeInterval(3_600),
 			member: Member(id: identity.accountID!, username: identity.username))
-		let client = APIClient(identity: identity, session: session, network: network)
+		let client = try APIClient(
+			server: "https://social.test", identity: identity, session: session, network: network)
 		let pending = Task {
 			let _: Member = try await client.request("/v1/me")
 		}

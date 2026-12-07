@@ -6,7 +6,6 @@
         <string>/ABSOLUTE/PATH/TO/social-server</string>
         <string>serve</string>
         <string>--data</string><string>/ABSOLUTE/PATH/TO/SocialData</string>
-        <string>--origin</string><string>http://YOUR-MAC.YOUR-TAILNET.ts.net</string>
     </array>
     <key>RunAtLoad</key><true/>
     <key>KeepAlive</key><true/>

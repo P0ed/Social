@@ -11,14 +11,14 @@ public enum Limits {
 	public static let imageCacheBytes = 512 * 1_024 * 1_024
 
 	public static func validUsername(_ value: String) -> Bool {
-		(3...30).contains(value.utf8.count) && value.utf8.allSatisfy {
-			(97...122).contains($0) || (48...57).contains($0) || $0 == 95
-		}
+		(3...30).contains(value.utf8.count)
+			&& value.utf8.allSatisfy {
+				(97...122).contains($0) || (48...57).contains($0) || $0 == 95
+			}
 	}
 }
 
 public enum Wire {
-
 	public static func encoder() -> JSONEncoder {
 		let e = JSONEncoder()
 		e.dateEncodingStrategy = .millisecondsSince1970
@@ -32,14 +32,14 @@ public enum Wire {
 		return d
 	}
 
-	/// A canonical origin is also the challenge audience. No paths, queries, or credentials.
+	/// Canonical connection address. No paths, queries, or credentials.
 	public static func origin(_ input: String) throws -> String {
 		guard var c = URLComponents(string: input.trimmingCharacters(in: .whitespacesAndNewlines)),
-			  let host = c.host?.lowercased(), !host.isEmpty,
-			  c.user == nil, c.password == nil, c.query == nil, c.fragment == nil,
-			  c.path.isEmpty || c.path == "/",
-			  ["http", "https"].contains(c.scheme?.lowercased() ?? "")
-				else { throw FormatError.invalidServer }
+			let host = c.host?.lowercased(), !host.isEmpty,
+			c.user == nil, c.password == nil, c.query == nil, c.fragment == nil,
+			c.path.isEmpty || c.path == "/",
+			["http", "https"].contains(c.scheme?.lowercased() ?? "")
+		else { throw FormatError.invalidServer }
 		c.scheme = c.scheme?.lowercased()
 		c.host = host
 		c.path = ""
@@ -92,19 +92,17 @@ public struct Challenge: Codable, Sendable, Equatable {
 	public let id: UUID
 	public let nonce: Data
 	public let operation: AuthOperation
-	public let server: String
 	public let username: String
 	public let publicKey: Data
 	public let expiresAt: Date
 
 	public init(
-		id: UUID, nonce: Data, operation: AuthOperation, server: String, username: String, publicKey: Data,
+		id: UUID, nonce: Data, operation: AuthOperation, username: String, publicKey: Data,
 		expiresAt: Date
 	) {
 		self.id = id
 		self.nonce = nonce
 		self.operation = operation
-		self.server = server
 		self.username = username
 		self.publicKey = publicKey
 		self.expiresAt = expiresAt
@@ -246,14 +244,12 @@ public struct FeedCursor: Codable, Sendable {
 /// Private key material belongs only on clients. This format must never be accepted by server endpoints.
 public struct AccountExport: Codable, Sendable, Equatable {
 	public let version: Int
-	public let server: String
 	public let username: String
 	public let accountID: UUID?
 	public let privateKey: Data
 
-	public init(server: String, username: String, accountID: UUID?, privateKey: Data) {
+	public init(username: String, accountID: UUID?, privateKey: Data) {
 		version = 1
-		self.server = server
 		self.username = username
 		self.accountID = accountID
 		self.privateKey = privateKey
@@ -267,11 +263,10 @@ public struct AccountExport: Codable, Sendable, Equatable {
 		let prefix = "social-account-v1:"
 		let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
 		guard trimmed.count < 8_192, trimmed.hasPrefix(prefix),
-			  let data = Data(base64Encoded: String(trimmed.dropFirst(prefix.count))),
-			  let value = try? Wire.decoder().decode(Self.self, from: data), value.version == 1,
-			  value.privateKey.count == 32, Limits.validUsername(value.username),
-			  (try? Wire.origin(value.server)) == value.server
-				else { throw FormatError.invalidKey }
+			let data = Data(base64Encoded: String(trimmed.dropFirst(prefix.count))),
+			let value = try? Wire.decoder().decode(Self.self, from: data), value.version == 1,
+			value.privateKey.count == 32, Limits.validUsername(value.username)
+		else { throw FormatError.invalidKey }
 		return value
 	}
 }

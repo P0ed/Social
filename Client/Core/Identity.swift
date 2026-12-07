@@ -3,19 +3,6 @@ import CryptoKit
 import Security
 import SocialShared
 
-public extension AccountExport {
-	/// Correct an unfinished registration without generating a different signing key.
-	func changingRegistrationServer(to server: String) throws -> AccountExport {
-		guard accountID == nil else {
-			throw APIError(
-				"registered_identity", "A registered account's server cannot be changed during registration.")
-		}
-		return AccountExport(
-			server: try Wire.origin(server), username: username,
-			accountID: nil, privateKey: privateKey)
-	}
-}
-
 public enum IdentityVault {
 	private static let service = "app.social.identity.v1"
 
@@ -56,12 +43,12 @@ public enum IdentityVault {
 		}
 	}
 
-	public static func generate(server: String, username: String, accountID: UUID? = nil) throws -> AccountExport {
+	public static func generate(username: String, accountID: UUID? = nil) throws -> AccountExport {
 		guard Limits.validUsername(username) else {
 			throw APIError("invalid_username", "Use 3–30 lowercase letters, digits, or underscores.")
 		}
 		return AccountExport(
-			server: try Wire.origin(server), username: username, accountID: accountID,
+			username: username, accountID: accountID,
 			privateKey: Curve25519.Signing.PrivateKey().rawRepresentation)
 	}
 

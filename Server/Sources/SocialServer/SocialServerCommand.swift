@@ -22,12 +22,12 @@ import SocialServerCore
 		if args.isEmpty || args == ["--help"] {
 			print(
 				"""
-				social-server serve --data PATH --origin http://HOST:8080 [--host 127.0.0.1] [--port 8080] [--upload-mib 64]
+				social-server serve --data PATH [--host 127.0.0.1] [--port 8080] [--upload-mib 64]
 				social-server reset-key --data PATH --username NAME --public-key BASE64
 				social-server backup --data PATH --to NEW_DIRECTORY
-				Maintenance commands require the server to be stopped. Use --origin http://127.0.0.1:8080 for local testing.
-				For direct Tailscale access, set --host to the Mac's Tailscale IP and include :8080 in --origin and the client URL.
-				--origin is the client-facing URL; --host and --port control the listening socket.
+				Maintenance commands require the server to be stopped. Use http://127.0.0.1:8080 in the client for local testing.
+				For direct Tailscale access, set --host to the Mac's Tailscale IP and include :8080 in the client URL.
+				--host and --port control the listening socket. Clients can use any reachable server URL.
 				""")
 			return
 		}
@@ -37,7 +37,7 @@ import SocialServerCore
 		}
 		let allowed: Set<String> =
 			command == "serve"
-			? ["--data", "--origin", "--host", "--port", "--upload-mib"]
+			? ["--data", "--host", "--port", "--upload-mib"]
 			: command == "backup" ? ["--data", "--to"] : ["--data", "--username", "--public-key"]
 		var options: [String: String] = [:]
 		for index in stride(from: 1, to: args.count, by: 2) {
@@ -75,7 +75,6 @@ import SocialServerCore
 			print("Account key replaced. Existing posts and follows are preserved.")
 			return
 		}
-		let origin = try SocialShared.Wire.origin(required("--origin"))
 		let host = options["--host"] ?? "127.0.0.1"
 		guard !host.isEmpty else { throw ServerFailure(400, "arguments", "--host must be a listening address.") }
 		guard let port = Int(options["--port"] ?? "8080"), (1...65535).contains(port),
@@ -84,7 +83,7 @@ import SocialServerCore
 		let database = try SocialDatabase(directory: directory)
 		let images = try ImageStore(directory: directory, database: database, byteLimit: mib * 1_024 * 1_024)
 		try await images.cleanup()
-		let auth = Authentication(server: origin, database: database)
+		let auth = Authentication(database: database)
 		let server = try await HTTPServer.start(
 			router: Router(database: database, auth: auth, images: images), host: host, port: port,
 			uploadLimit: mib * 1_024 * 1_024
@@ -104,7 +103,6 @@ import SocialServerCore
 		}
 		let address = host.contains(":") ? "[\(host)]" : host
 		print("Social listening on http://\(address):\(port)")
-		print("Client server URL: \(origin)")
 		await waitForSignal()
 		cleanup.cancel()
 		try await server.stop()
