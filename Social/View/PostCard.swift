@@ -7,7 +7,6 @@ struct PostCard: View {
 	let post: Post
 	var onLike: ((Post) -> Void)?
 	var onDelete: (() -> Void)?
-	@State private var viewing = false
 	@State private var confirmingDelete = false
 
 	var body: some View {
@@ -22,13 +21,10 @@ struct PostCard: View {
 				Text(post.createdAt, style: .relative).font(.caption).foregroundStyle(.secondary)
 			}
 			.padding(.horizontal)
-			Button {
-				viewing = true
-			} label: {
-				RemoteImage(post: post, thumbnail: false)
-					.aspectRatio(CGFloat(post.width) / CGFloat(max(1, post.height)), contentMode: .fit)
-			}
-			.buttonStyle(.plain)
+
+			RemoteImage(post: post, thumbnail: false)
+				.aspectRatio(CGFloat(post.width) / CGFloat(max(1, post.height)), contentMode: .fit)
+
 			HStack(alignment: .top) {
 				Button {
 					Task {
@@ -53,7 +49,6 @@ struct PostCard: View {
 			}
 			.padding(.horizontal)
 		}
-		.fullScreenCover(isPresented: $viewing) { ImageViewer(post: post) }
 		.confirmationDialog("Delete this post?", isPresented: $confirmingDelete, titleVisibility: .visible) {
 			Button("Delete post", role: .destructive) {
 				Task {

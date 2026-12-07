@@ -6,6 +6,7 @@ struct ProfileView: View {
 	@Environment(AppModel.self) private var model
 	let member: Member
 	var own = false
+	var reloadID = 0
 	@State private var current: Member?
 	@State private var posts: [Post] = []
 	@State private var cursor: String?
@@ -64,7 +65,10 @@ struct ProfileView: View {
 				Button("Account", systemImage: "key") { settings = true }
 			}
 		}
-		.task { await load(reset: true) }.refreshable { await load(reset: true) }
+		.task { await load(reset: true) }
+		.onChange(of: reloadID) { _, _ in
+			Task { await load(reset: true) }
+		}
 		.sheet(isPresented: $settings) {
 			NavigationStack {
 				Form {
@@ -105,7 +109,12 @@ struct ProfileView: View {
 							?? "")
 				} ?? "" : ""
 			let page: Page<Post> = try await api.request("/v1/users/\(member.id)/posts\(suffix)")
-			current = try await api.request("/v1/users/\(member.id)")
+			let updated: Member = try await api.request("/v1/users/\(member.id)")
+			guard model.api === api else { return }
+			current = updated
+			if own {
+				model.me = updated
+			}
 			if reset {
 				posts = page.items
 			} else {

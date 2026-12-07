@@ -32,6 +32,6 @@ struct FeedView: View {
 			}
 			.padding(.vertical).frame(maxWidth: 720).frame(maxWidth: .infinity)
 		}
-		.navigationTitle("Feed").refreshable { await model.refresh() }
+		.navigationTitle("Feed")
 	}
 }
