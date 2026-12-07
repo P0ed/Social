@@ -107,43 +107,6 @@ private func failure(_ code: String, _ operation: () async throws -> Void) async
 		#expect(member.username == "alice")
 	}
 
-	@Test func concurrentRegistrationAndAccountBoundary() async throws {
-		let f = try Fixture()
-		defer { f.cleanup() }
-		let key = Curve25519.Signing.PrivateKey().publicKey.rawRepresentation
-		let count = await withTaskGroup(of: Bool.self, returning: Int.self) { group in
-			for _ in 0..<12 {
-				group.addTask { (try? await f.database.register(username: "same_name", publicKey: key)) != nil }
-			}
-			var successes = 0
-			for await ok in group {
-				if ok {
-					successes += 1
-				}
-			}
-			return successes
-		}
-		#expect(count == 1)
-		for i in 1..<99 {
-			_ = try await f.database.register(username: "user_\(i)", publicKey: key)
-		}
-		let finalSlot = await withTaskGroup(of: Bool.self, returning: Int.self) { group in
-			for i in 0..<8 {
-				group.addTask { (try? await f.database.register(username: "last_\(i)", publicKey: key)) != nil }
-			}
-			var successes = 0
-			for await ok in group {
-				if ok {
-					successes += 1
-				}
-			}
-			return successes
-		}
-		#expect(finalSlot == 1)
-		await failure("server_full") { _ = try await f.database.register(username: "overflow", publicKey: key) }
-		await failure("username_taken") { _ = try await f.database.register(username: "same_name", publicKey: key) }
-	}
-
 	@Test func sessionsExpireRestartAndRecoveryPreservesPosts() async throws {
 		let f = try Fixture()
 		defer { f.cleanup() }

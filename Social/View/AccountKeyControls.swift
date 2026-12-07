@@ -16,6 +16,10 @@ struct AccountKeyControls: View {
 					[[UIPasteboard.typeAutomatic: value]],
 					options: [.localOnly: false, .expirationDate: Date().addingTimeInterval(120)])
 				copied = true
+				_ = Task {
+					try await Task.sleep(for: .seconds(2))
+					copied = false
+				}
 			} catch {
 				model.error = error.localizedDescription
 			}

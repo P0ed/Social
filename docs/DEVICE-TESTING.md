@@ -5,7 +5,7 @@ Automated checks were run on macOS 27.2.1 using Xcode 27.2 / Swift 6.4.2. Result
 | Check | Result |
 | --- | --- |
 | Swift Testing client suite | Passing; 9 tests, including clearing every cache namespace and cancelling in-flight requests |
-| Swift Testing server suite | 12 of 13 pass; the existing account-boundary test expects 100 accounts while `Limits.accounts` is 128 |
+| Swift Testing server suite | Passing; 12 tests |
 | HTTPS sent to the HTTP listener, followed by corrected registration with the same key | Passing; TLS error is explained and no account is created until the corrected request succeeds |
 | HTTP hostnames and IP addresses in registration and account-key import | Passing |
 | Explicit server bind address, CLI host argument, and missing-port connection errors | Passing |

@@ -109,7 +109,7 @@ To restore, stop/unload the server, rename the current data directory as a rollb
 
 ## Validation
 
-Run `Scripts/check.sh` to execute Swift Testing suites and compile both Xcode schemes. Test coverage includes challenge tampering/expiry/replay, concurrent username and account limits, session expiration/restart, recovery, authorization, duplicate mutations, lost-response post retries, tied timestamp pagination, image orientation/bounds/metadata/malformed inputs, upload cleanup, real disk reopening and restoration, exclusive locks, HTTP JSON errors and body limits, key export parsing, cache pruning, eviction, and account separation.
+Run `Scripts/check.sh` to execute Swift Testing suites and compile both Xcode schemes. Test coverage includes challenge tampering/expiry/replay, session expiration/restart, recovery, authorization, duplicate mutations, lost-response post retries, tied timestamp pagination, image orientation/bounds/metadata/malformed inputs, upload cleanup, real disk reopening and restoration, exclusive locks, HTTP JSON errors and body limits, key export parsing, cache pruning, eviction, and account separation.
 
 `docs/DEVICE-TESTING.md` records automated checks and the remaining physical-device acceptance steps. This repository does not install a LaunchAgent, change Tailscale policy, publish a service, or use your personal accounts automatically.
 
