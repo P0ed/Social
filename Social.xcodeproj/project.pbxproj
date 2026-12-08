@@ -8,27 +8,41 @@
 
 /* Begin PBXBuildFile section */
 		27440D0AD8276DC93421334C /* SocialClientCore in Frameworks */ = {isa = PBXBuildFile; productRef = 26194474BC03E43B3CACD4EF /* SocialClientCore */; };
-		459555595C91592E4BAB9384 /* SocialShared in Frameworks */ = {isa = PBXBuildFile; productRef = 5B0607DEC31E5415D0A533CF /* SocialShared */; };
-		6401945D19A1F64AA0F5F9A5 /* SocialShared in Frameworks */ = {isa = PBXBuildFile; productRef = 9272473B13A279C3812EF36D /* SocialShared */; };
+		459555595C91592E4BAB9384 /* Common in Frameworks */ = {isa = PBXBuildFile; productRef = 5B0607DEC31E5415D0A533CF /* Common */; };
+		6401945D19A1F64AA0F5F9A5 /* Common in Frameworks */ = {isa = PBXBuildFile; productRef = 9272473B13A279C3812EF36D /* Common */; };
 		76E0193AA03C7A5F23632BCE /* SocialServerCore in Frameworks */ = {isa = PBXBuildFile; productRef = 8AD2DC10C7E69DCBC2ABC062 /* SocialServerCore */; };
+		7FBF6A95C28E4476A96111EB /* SocialClientCore in Frameworks */ = {isa = PBXBuildFile; productRef = 26194474BC03E43B3CACD4EF /* SocialClientCore */; };
+		941B27FECA7C4AFB9B0A5FA8 /* SocialServerCore in Frameworks */ = {isa = PBXBuildFile; productRef = 8AD2DC10C7E69DCBC2ABC062 /* SocialServerCore */; };
+		A54E109DE45F4E12B62589D2 /* Common in Frameworks */ = {isa = PBXBuildFile; productRef = 9272473B13A279C3812EF36D /* Common */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		ECEEF4BE706849A0B507E231 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 98F54143AB4E86B28C3AFEE0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C64A2AE88F9119E96626AF77;
+			remoteInfo = SocialServer;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		4C48284330C76F7A00481958 /* API.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = API.md; sourceTree = "<group>"; };
+		4CA1D43BD92D4BEBA275BDA8 /* SocialTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = SocialTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A237B8606138A330F945A6EF /* social-server */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; path = "social-server"; sourceTree = BUILT_PRODUCTS_DIR; };
 		AC2DAA3DE447250190CE60DF /* Social.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Social.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B5E34B6855E34A07946D08DE /* Social.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = Social.xctestplan; sourceTree = "<group>"; };
 		C5BEEF2DE776A9EB64B6A612 /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Package.swift; sourceTree = "<group>"; };
 		F78A71AF8BBF8CC2F6F31354 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		01251260DD55998AD95535AD /* Social */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); indentWidth = 4; path = Social; sourceTree = "<group>"; tabWidth = 4; usesTabs = 1; };
-		1120794C2B4539D9EF6DCEAC /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); indentWidth = 4; path = Shared; sourceTree = "<group>"; tabWidth = 4; usesTabs = 1; };
+		1120794C2B4539D9EF6DCEAC /* Common */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); indentWidth = 4; path = Common; sourceTree = "<group>"; tabWidth = 4; usesTabs = 1; };
 		1A3CB7D38F26065CA3F1E9E3 /* ClientCore */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); indentWidth = 4; name = ClientCore; path = Client/Core; sourceTree = "<group>"; tabWidth = 4; usesTabs = 1; };
-		616CECD2BD5DD16FFF0CB478 /* docs */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); indentWidth = 4; path = docs; sourceTree = "<group>"; tabWidth = 4; usesTabs = 1; };
 		BB5E0B16D11AC2F331E9209C /* Config */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); indentWidth = 4; path = Config; sourceTree = "<group>"; tabWidth = 4; usesTabs = 1; };
 		C4BF87E22EA488EB8A2C3246 /* Tests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); indentWidth = 4; path = Tests; sourceTree = "<group>"; tabWidth = 4; usesTabs = 1; };
 		E0DBDAFF2C6096A3A083B853 /* SocialServerCore */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); indentWidth = 4; path = SocialServerCore; sourceTree = "<group>"; tabWidth = 4; usesTabs = 1; };
-		EA4C5829FD26E6C34F0C0B2F /* Scripts */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); indentWidth = 4; path = Scripts; sourceTree = "<group>"; tabWidth = 4; usesTabs = 1; };
 		F8671F9D4F4DD0EAC7D495F3 /* SocialServer */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); indentWidth = 4; path = SocialServer; sourceTree = "<group>"; tabWidth = 4; usesTabs = 1; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
@@ -37,7 +51,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				459555595C91592E4BAB9384 /* SocialShared in Frameworks */,
+				459555595C91592E4BAB9384 /* Common in Frameworks */,
 				27440D0AD8276DC93421334C /* SocialClientCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -47,7 +61,17 @@
 			buildActionMask = 2147483647;
 			files = (
 				76E0193AA03C7A5F23632BCE /* SocialServerCore in Frameworks */,
-				6401945D19A1F64AA0F5F9A5 /* SocialShared in Frameworks */,
+				6401945D19A1F64AA0F5F9A5 /* Common in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		96547C02F211419AABC986AF /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7FBF6A95C28E4476A96111EB /* SocialClientCore in Frameworks */,
+				941B27FECA7C4AFB9B0A5FA8 /* SocialServerCore in Frameworks */,
+				A54E109DE45F4E12B62589D2 /* Common in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -60,12 +84,12 @@
 				01251260DD55998AD95535AD /* Social */,
 				1A3CB7D38F26065CA3F1E9E3 /* ClientCore */,
 				CD3D1FC7F37D546F76AC20FD /* Server */,
-				1120794C2B4539D9EF6DCEAC /* Shared */,
+				1120794C2B4539D9EF6DCEAC /* Common */,
 				C4BF87E22EA488EB8A2C3246 /* Tests */,
 				BB5E0B16D11AC2F331E9209C /* Config */,
-				EA4C5829FD26E6C34F0C0B2F /* Scripts */,
-				616CECD2BD5DD16FFF0CB478 /* docs */,
+				B5E34B6855E34A07946D08DE /* Social.xctestplan */,
 				F78A71AF8BBF8CC2F6F31354 /* README.md */,
+				4C48284330C76F7A00481958 /* API.md */,
 				C5BEEF2DE776A9EB64B6A612 /* Package.swift */,
 				FBDC4F23F93125BBEEAE800C /* Products */,
 			);
@@ -89,6 +113,7 @@
 			children = (
 				AC2DAA3DE447250190CE60DF /* Social.app */,
 				A237B8606138A330F945A6EF /* social-server */,
+				4CA1D43BD92D4BEBA275BDA8 /* SocialTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -113,12 +138,37 @@
 			);
 			name = Social;
 			packageProductDependencies = (
-				5B0607DEC31E5415D0A533CF /* SocialShared */,
+				5B0607DEC31E5415D0A533CF /* Common */,
 				26194474BC03E43B3CACD4EF /* SocialClientCore */,
 			);
 			productName = Social;
 			productReference = AC2DAA3DE447250190CE60DF /* Social.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A289251CF57943B78316FC49 /* SocialTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 06B818F48B07468F8DB64591 /* Build configuration list for PBXNativeTarget "SocialTests" */;
+			buildPhases = (
+				90A65A56266D4F1399D19AB6 /* Sources */,
+				96547C02F211419AABC986AF /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C4E6F3C91EAE4B7BA2DC7787 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				C4BF87E22EA488EB8A2C3246 /* Tests */,
+			);
+			name = SocialTests;
+			packageProductDependencies = (
+				26194474BC03E43B3CACD4EF /* SocialClientCore */,
+				8AD2DC10C7E69DCBC2ABC062 /* SocialServerCore */,
+				9272473B13A279C3812EF36D /* Common */,
+			);
+			productName = SocialTests;
+			productReference = 4CA1D43BD92D4BEBA275BDA8 /* SocialTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 		C64A2AE88F9119E96626AF77 /* SocialServer */ = {
 			isa = PBXNativeTarget;
@@ -137,7 +187,7 @@
 			name = SocialServer;
 			packageProductDependencies = (
 				8AD2DC10C7E69DCBC2ABC062 /* SocialServerCore */,
-				9272473B13A279C3812EF36D /* SocialShared */,
+				9272473B13A279C3812EF36D /* Common */,
 			);
 			productName = SocialServer;
 			productReference = A237B8606138A330F945A6EF /* social-server */;
@@ -163,7 +213,7 @@
 			mainGroup = B28B7AF69320201D1CF206EB;
 			packageReferences = (
 				CF21FADD42EAB8F8303A3895 /* XCLocalSwiftPackageReference "." */,
-				9CC5E90DAC55C63FE0603FD7 /* XCLocalSwiftPackageReference "Shared" */,
+				9CC5E90DAC55C63FE0603FD7 /* XCLocalSwiftPackageReference "Common" */,
 			);
 			productRefGroup = FBDC4F23F93125BBEEAE800C /* Products */;
 			projectDirPath = "";
@@ -171,6 +221,7 @@
 			targets = (
 				631E8FF996B476C93ACD87C8 /* Social */,
 				C64A2AE88F9119E96626AF77 /* SocialServer */,
+				A289251CF57943B78316FC49 /* SocialTests */,
 			);
 		};
 /* End PBXProject section */
@@ -193,6 +244,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		90A65A56266D4F1399D19AB6 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		C7B01DD3B2D57EC52D1599D5 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -202,7 +260,43 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		C4E6F3C91EAE4B7BA2DC7787 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C64A2AE88F9119E96626AF77 /* SocialServer */;
+			targetProxy = ECEEF4BE706849A0B507E231 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		190772EC5CB1481392A97D52 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				PRODUCT_BUNDLE_IDENTIFIER = p0.SocialTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+			};
+			name = Debug;
+		};
+		31E25A1B8944420BA1E51C97 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				PRODUCT_BUNDLE_IDENTIFIER = p0.SocialTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+			};
+			name = Release;
+		};
 		38F03FCBDACA10AAD4143C88 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -332,6 +426,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		06B818F48B07468F8DB64591 /* Build configuration list for PBXNativeTarget "SocialTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				190772EC5CB1481392A97D52 /* Debug */,
+				31E25A1B8944420BA1E51C97 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		9A306D578D83D1E0821F2E35 /* Build configuration list for PBXProject "Social" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -353,9 +456,9 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		9CC5E90DAC55C63FE0603FD7 /* XCLocalSwiftPackageReference "Shared" */ = {
+		9CC5E90DAC55C63FE0603FD7 /* XCLocalSwiftPackageReference "Common" */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = Shared;
+			relativePath = Common;
 		};
 		CF21FADD42EAB8F8303A3895 /* XCLocalSwiftPackageReference "." */ = {
 			isa = XCLocalSwiftPackageReference;
@@ -369,20 +472,20 @@
 			package = CF21FADD42EAB8F8303A3895 /* XCLocalSwiftPackageReference "." */;
 			productName = SocialClientCore;
 		};
-		5B0607DEC31E5415D0A533CF /* SocialShared */ = {
+		5B0607DEC31E5415D0A533CF /* Common */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 9CC5E90DAC55C63FE0603FD7 /* XCLocalSwiftPackageReference "Shared" */;
-			productName = SocialShared;
+			package = 9CC5E90DAC55C63FE0603FD7 /* XCLocalSwiftPackageReference "Common" */;
+			productName = Common;
 		};
 		8AD2DC10C7E69DCBC2ABC062 /* SocialServerCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = CF21FADD42EAB8F8303A3895 /* XCLocalSwiftPackageReference "." */;
 			productName = SocialServerCore;
 		};
-		9272473B13A279C3812EF36D /* SocialShared */ = {
+		9272473B13A279C3812EF36D /* Common */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 9CC5E90DAC55C63FE0603FD7 /* XCLocalSwiftPackageReference "Shared" */;
-			productName = SocialShared;
+			package = 9CC5E90DAC55C63FE0603FD7 /* XCLocalSwiftPackageReference "Common" */;
+			productName = Common;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

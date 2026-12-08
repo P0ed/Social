@@ -1,6 +1,6 @@
 import Foundation
 import CryptoKit
-import SocialShared
+import Common
 
 public actor APIClient {
 	public nonisolated let server: String

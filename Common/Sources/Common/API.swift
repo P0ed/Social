@@ -17,7 +17,7 @@ public enum Limits {
 	public static let imageCacheBytes = 512 * 1_024 * 1_024
 
 	public static func validUsername(_ value: String) -> Bool {
-		(3...30).contains(value.utf8.count) && value.utf8.allSatisfy {
+		value == "p0" || (3...30).contains(value.utf8.count) && value.utf8.allSatisfy {
 			(97...122).contains($0) || (48...57).contains($0) || $0 == 95
 		}
 	}

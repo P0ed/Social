@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 import PhotosUI
 import UniformTypeIdentifiers
-import SocialShared
+import Common
 import SocialClientCore
 
 struct ComposerView: View {
@@ -21,74 +21,23 @@ struct ComposerView: View {
 					Text(error).foregroundStyle(.red)
 				}
 				Section {
-					if let preview {
-						Image(uiImage: preview).resizable().scaledToFit().frame(maxHeight: 320)
-							.frame(maxWidth: .infinity)
-					} else {
-						ContentUnavailableView("Choose one image", systemImage: "photo")
-					}
-					HStack {
-						PhotosPicker(selection: $photo, matching: .images, photoLibrary: .shared()) {
-							Label("Photos", systemImage: "photo")
-						}
-						Spacer()
-						Button("Files", systemImage: "folder") { files = true }
-					}
-					.disabled(preparing || model.busy || model.draft.submitted != nil)
-					if preparing {
-						ProgressView("Preparing image…")
-					}
-				}
-				Section("Caption (optional)") {
-					TextEditor(text: $model.draft.caption).frame(minHeight: 100)
-						.disabled(model.draft.submitted != nil || model.busy)
-					Text("\(model.draft.caption.count) / \(Limits.caption)").font(.caption)
-						.foregroundStyle(model.draft.caption.count > Limits.caption ? .red : .secondary)
+					image
 				}
 				Section {
-					Text(
-						model.draft.submitted == nil
-							? "Your draft is saved on this device. Publishing requires a connection."
-							: "This post was submitted. Retry to confirm publication with the same post ID."
-					)
-					.font(.caption).foregroundStyle(.secondary)
-					Button(
-						model.busy ? "Publishing…" : model.draft.submitted == nil ? "Publish post" : "Retry publication"
-					) {
-						Task {
-							if await model.publish() {
-								dismiss()
-							}
-						}
-					}
-					.disabled(
-						preparing || model.busy || model.draft.jpeg == nil || model.draft.caption.count > Limits.caption
-					)
-					if model.draft.submitted != nil {
-						Button("Check for published post") {
-							Task {
-								guard let api = model.api else { return }
-								do {
-									let _: Post = try await api.request("/v1/posts/\(model.draft.id)")
-									model.draft = AppModel.Draft()
-									model.saveDraft()
-									await model.refresh()
-									dismiss()
-								} catch {
-									model.error = error.localizedDescription
-								}
-							}
-						}
-					}
+					TextEditor(text: $model.draft.caption).frame(minHeight: 100)
+						.disabled(model.draft.submitted != nil || model.busy)
+
+				} header: {
+					Text("Caption (optional)")
+				} footer: {
+					Text("\(model.draft.caption.count) / \(Limits.caption)").font(.caption)
+						.foregroundStyle(model.draft.caption.count > Limits.caption ? .red : .secondary)
 				}
 			}
 			.navigationTitle("New post")
 			.toolbar {
-				Button("Save & close") {
-					model.saveDraft()
-					dismiss()
-				}
-				.disabled(model.busy)
+				saveAndClose
+				publish
 			}
 			.interactiveDismissDisabled(model.busy)
 			.onChange(of: model.draft.caption) { _, _ in model.saveDraft() }
@@ -134,6 +83,50 @@ struct ComposerView: View {
 			}
 			.task { await loadPreview() }
 		}
+	}
+
+	@ViewBuilder
+	private var image: some View {
+		if let preview {
+			Image(uiImage: preview).resizable().scaledToFit().frame(maxHeight: 320)
+				.frame(maxWidth: .infinity)
+		} else {
+			ContentUnavailableView("Choose one image", systemImage: "photo")
+		}
+		HStack {
+			PhotosPicker(selection: $photo, matching: .images, photoLibrary: .shared()) {
+				Label("Photos", systemImage: "photo")
+			}
+			Spacer()
+			Button("Files", systemImage: "folder") { files = true }
+		}
+		.disabled(preparing || model.busy || model.draft.submitted != nil)
+		if preparing {
+			ProgressView("Preparing image…")
+		}
+	}
+
+	private var saveAndClose: some View {
+		Button("Save & close") {
+			model.saveDraft()
+			dismiss()
+		}
+		.disabled(model.busy)
+	}
+
+	private var publish: some View {
+		Button(
+			model.busy ? "Publishing…" : model.draft.submitted == nil ? "Publish post" : "Retry publication"
+		) {
+			Task {
+				if await model.publish() {
+					dismiss()
+				}
+			}
+		}
+		.disabled(
+			preparing || model.busy || model.draft.jpeg == nil || model.draft.caption.count > Limits.caption
+		)
 	}
 
 	private func prepare(_ data: Data) async throws {

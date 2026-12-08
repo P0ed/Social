@@ -1,6 +1,6 @@
 import Foundation
 import Darwin
-import SocialShared
+import Common
 
 public final class DataDirectoryLock {
 	private let descriptor: Int32

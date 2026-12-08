@@ -1,14 +1,16 @@
 import Foundation
 import SwiftData
 import CryptoKit
-import SocialShared
+import Common
 
 public enum ClientSchemaV1: VersionedSchema {
 	public static let versionIdentifier = Schema.Version(1, 0, 0)
 	public static var models: [any PersistentModel.Type] { [FeedRow.self] }
 
-	@Model public final class FeedRow {
-		@Attribute(.unique) public var key: String
+	@Model
+	public final class FeedRow {
+		@Attribute(.unique)
+		public var key: String
 		public var namespace: String
 		public var rank: Int
 		public var loadedAt: Date
@@ -23,16 +25,19 @@ public enum ClientSchemaV1: VersionedSchema {
 		}
 	}
 }
+
 public enum ClientMigrations: SchemaMigrationPlan {
 	public static var schemas: [any VersionedSchema.Type] { [ClientSchemaV1.self] }
 	public static var stages: [MigrationStage] { [] }
 }
+
 public struct CachedFeed: Sendable {
 	public let posts: [Post]
 	public let loadedAt: Date?
 }
 
-@ModelActor public actor FeedCache {
+@ModelActor
+public actor FeedCache {
 	public init(directory: URL) throws {
 		try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 		let schema = Schema(versionedSchema: ClientSchemaV1.self)

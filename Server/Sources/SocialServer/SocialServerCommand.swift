@@ -158,7 +158,7 @@ import SocialServerCore
 		}
 	}
 }
-import SocialShared
+import Common
 
 private final class SignalGate: @unchecked Sendable {
 	private let lock = NSLock()

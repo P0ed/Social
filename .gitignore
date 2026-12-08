@@ -4,4 +4,6 @@ DerivedData/
 xcuserdata/
 .DS_Store
 *.xcuserstate
-.local-data/
+
+.build/
+.swiftpm/

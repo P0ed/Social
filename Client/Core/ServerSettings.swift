@@ -1,5 +1,5 @@
 import Foundation
-import SocialShared
+import Common
 
 public enum ServerSettings {
 	private static let key = "serverURL"

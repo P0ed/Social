@@ -2,7 +2,7 @@ import Foundation
 import NIOCore
 import NIOPosix
 import NIOHTTP1
-import SocialShared
+import Common
 
 /// Bounds buffered uploads across connections, rather than allowing every socket to allocate 64 MiB.
 private final class Admission: @unchecked Sendable {

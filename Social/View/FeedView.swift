@@ -1,9 +1,10 @@
 import SwiftUI
-import SocialShared
+import Common
 import SocialClientCore
 
 struct FeedView: View {
 	@Environment(AppModel.self) private var model
+	@State private var compose = false
 
 	var body: some View {
 		ScrollView {
@@ -33,5 +34,11 @@ struct FeedView: View {
 			.padding(.vertical).frame(maxWidth: 720).frame(maxWidth: .infinity)
 		}
 		.navigationTitle("Feed")
+		.toolbar {
+//			if model {
+				Button("New post", systemImage: "plus") { compose = true }
+//			}
+		}
+		.sheet(isPresented: $compose) { ComposerView() }
 	}
 }

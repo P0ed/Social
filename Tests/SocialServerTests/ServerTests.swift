@@ -4,7 +4,7 @@ import CryptoKit
 import ImageIO
 import CoreGraphics
 import UniformTypeIdentifiers
-import SocialShared
+import Common
 import SocialClientCore
 @testable import SocialServerCore
 
@@ -421,10 +421,16 @@ private func failure(_ code: String, _ operation: () async throws -> Void) async
 	@Test func executableRestartBackupRestoreAndAdministratorRecovery() async throws {
 		let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
 			.deletingLastPathComponent()
-		let candidates = [".build/debug/social-server", ".build/out/Products/Debug/social-server"]
+		let candidates: [URL]
+		if let executable = ProcessInfo.processInfo.environment["SOCIAL_SERVER_EXECUTABLE"] {
+			candidates = [URL(fileURLWithPath: executable)]
+		} else {
+			candidates = [".build/debug/social-server", ".build/out/Products/Debug/social-server"]
+				.map { root.appendingPathComponent($0) }
+		}
 		let binary = try #require(
-			candidates.map { root.appendingPathComponent($0) }
-				.first { FileManager.default.isExecutableFile(atPath: $0.path) })
+			candidates.first { FileManager.default.isExecutableFile(atPath: $0.path) },
+			"Build social-server before running the process-level test.")
 		let temporary = FileManager.default.temporaryDirectory.appendingPathComponent("social-cli-\(UUID())")
 		try FileManager.default.createDirectory(at: temporary, withIntermediateDirectories: true)
 		defer { try? FileManager.default.removeItem(at: temporary) }
@@ -527,7 +533,7 @@ private func failure(_ code: String, _ operation: () async throws -> Void) async
 		let invalid = try command(["remove-user", "--data", backup.path, "--username", "Alice"])
 		#expect(invalid.0 != 0 && invalid.1.contains("--username"))
 		let removed = try command(["remove-user", "--data", backup.path, "--username", "alice"])
-		#expect(removed.0 == 0 && removed.1.contains("Removed @alice"))
+		#expect(removed.0 == 0 && removed.1.contains("Removed alice"))
 		let empty = try SocialDatabase(directory: backup)
 		#expect(try await empty.members(search: "", viewer: UUID()).isEmpty)
 		#expect(

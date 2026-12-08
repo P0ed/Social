@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 import PhotosUI
 import UniformTypeIdentifiers
-import SocialShared
+import Common
 import SocialClientCore
 
 struct RemoteImage: View {

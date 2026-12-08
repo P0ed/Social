@@ -1,7 +1,7 @@
 import Foundation
 import CryptoKit
 import Security
-import SocialShared
+import Common
 
 public actor Authentication {
 	private let database: SocialDatabase

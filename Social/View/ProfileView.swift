@@ -1,5 +1,5 @@
 import SwiftUI
-import SocialShared
+import Common
 import SocialClientCore
 
 struct ProfileView: View {
@@ -18,9 +18,11 @@ struct ProfileView: View {
 	var body: some View {
 		ScrollView {
 			LazyVStack(alignment: .leading, spacing: 20) {
-				Label("\(shown.username)", systemImage: "person.crop.circle.fill").font(.title.bold())
+				Text("\(shown.username)")
+					.font(.title.bold())
 				Text("\(shown.postCount) posts · \(shown.followers) followers · \(shown.following) following")
 					.foregroundStyle(.secondary)
+
 				if !own && member.id != model.me?.id {
 					Button(shown.isFollowing ? "Unfollow" : "Follow") {
 						Task {

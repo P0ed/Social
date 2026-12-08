@@ -1,0 +1,33 @@
+{
+  "configurations" : [
+    {
+      "id" : "6924E158-695D-4157-9C20-801B7B9637B2",
+      "name" : "Default",
+      "options" : {
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "environmentVariableEntries" : [
+      {
+        "key" : "SOCIAL_SERVER_EXECUTABLE",
+        "value" : "$(BUILT_PRODUCTS_DIR)/$(EXECUTABLE_PATH)"
+      }
+    ],
+    "targetForVariableExpansion" : {
+      "containerPath" : "container:Social.xcodeproj",
+      "identifier" : "C64A2AE88F9119E96626AF77",
+      "name" : "SocialServer"
+    }
+  },
+  "testTargets" : [
+    {
+      "target" : {
+        "containerPath" : "container:Social.xcodeproj",
+        "identifier" : "A289251CF57943B78316FC49",
+        "name" : "SocialTests"
+      }
+    }
+  ],
+  "version" : 1
+}

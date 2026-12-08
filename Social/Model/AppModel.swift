@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 import CryptoKit
-import SocialShared
+import Common
 import SocialClientCore
 
 @MainActor @Observable

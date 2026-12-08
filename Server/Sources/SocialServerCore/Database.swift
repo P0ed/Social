@@ -1,6 +1,6 @@
 import Foundation
 import SwiftData
-import SocialShared
+import Common
 
 public struct ServerFailure: Error, Sendable {
 	public let status: Int
@@ -281,7 +281,7 @@ public actor SocialDatabase {
 
 	public func createPost(_ request: CreatePost, viewer: UUID, now: Date = Date()) throws -> Post {
 		guard (request.caption?.count ?? 0) <= Limits.caption else {
-			throw ServerFailure(400, "caption_too_long", "Captions can contain up to 2,200 characters.")
+			throw ServerFailure(400, "caption_too_long", "Captions can contain up to 1024 characters.")
 		}
 		let id = request.id
 		if let existing = try modelContext.fetch(FetchDescriptor<PostRow>(predicate: #Predicate { $0.id == id })).first

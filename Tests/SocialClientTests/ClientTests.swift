@@ -4,7 +4,7 @@ import CryptoKit
 import ImageIO
 import CoreGraphics
 import UniformTypeIdentifiers
-import SocialShared
+import Common
 @testable import SocialClientCore
 
 @Suite(.serialized) struct ClientTests {

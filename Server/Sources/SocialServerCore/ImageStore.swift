@@ -1,7 +1,7 @@
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
-import SocialShared
+import Common
 
 public actor ImageStore {
 	public let directory: URL

@@ -1,7 +1,7 @@
 import Foundation
 import CryptoKit
 import Security
-import SocialShared
+import Common
 
 public enum IdentityVault {
 	private static let service = "app.social.identity.v1"

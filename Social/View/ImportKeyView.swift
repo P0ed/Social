@@ -1,6 +1,6 @@
 import SwiftUI
 import UIKit
-import SocialShared
+import Common
 import SocialClientCore
 
 struct ImportKeyView: View {

@@ -1,5 +1,5 @@
 import SwiftUI
-import SocialShared
+import Common
 import SocialClientCore
 
 struct WelcomeView: View {

@@ -2,9 +2,9 @@
 import PackageDescription
 
 let package = Package(
-	name: "SocialShared",
+	name: "Common",
 	platforms: [.macOS("27.0"), .iOS("27.0")],
-	products: [.library(name: "SocialShared", targets: ["SocialShared"])],
-	targets: [.target(name: "SocialShared")],
+	products: [.library(name: "Common", targets: ["Common"])],
+	targets: [.target(name: "Common")],
 	swiftLanguageModes: [.v6]
 )

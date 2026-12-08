@@ -1,7 +1,7 @@
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
-import SocialShared
+import Common
 
 public enum MediaPreparation {
 	public static func jpeg(from data: Data) throws -> Data {

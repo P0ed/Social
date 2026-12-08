@@ -1,5 +1,5 @@
 import Foundation
-import SocialShared
+import Common
 
 public struct HTTPRequest: Sendable {
 	public var method: String

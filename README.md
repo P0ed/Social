@@ -1,12 +1,12 @@
 # Social
 
-A small private social network for iOS/iPadOS 27 and Apple silicon Macs running macOS 27. The SwiftUI iPad app runs directly on Mac. A macOS executable hosts the API and a versioned SwiftData store. Registration is open to anyone who can reach the server, up to 100 accounts.
+A small private social network for iOS 27 and Apple silicon Macs running macOS 27. A macOS executable hosts the API and a versioned SwiftData store. Registration is open to anyone who can reach the server, up to 128 accounts.
 
 ## Build and run
 
-Requirements: Xcode 27.2 (Swift 6.4) and macOS 27. Tailscale is used when sharing the server with other devices. There is one direct external dependency: **SwiftNIO, pinned to 2.105.0**. SwiftPM resolves its Apple dependencies; `Package.resolved` pins those too. The client and shared API module use Apple frameworks only.
+Requirements: Xcode 27.2 (Swift 6.4) and macOS 27. Tailscale is used when sharing the server with other devices. There is one direct external dependency: **SwiftNIO**. SwiftPM resolves its Apple dependencies. The client and shared API module use Apple frameworks only.
 
-Open `Social.xcodeproj`. The **Social** scheme builds the iPhone/iPad app; **SocialServer** builds the Mac command-line tool. Select your development team and a unique bundle identifier for physical devices. Select **My Mac (Designed for iPad)** to run the same client on an Apple silicon Mac. Server launch arguments are configured under Product → Scheme → Edit Scheme → Run → Arguments.
+Open `Social.xcodeproj`. The **Social** scheme builds the iOS app; **SocialServer** builds the Mac command-line tool. Select your development team and a unique bundle identifier for physical devices. Server launch arguments are configured under Product → Scheme → Edit Scheme → Run → Arguments.
 
 For command-line server development:
 
@@ -15,11 +15,11 @@ swift build
 swift run social-server
 ```
 
-With no arguments, the server listens on **100.120.253.83:8080**, stores data in **~/Library/Application Support/SocialServer**, and accepts uploads up to **64 MiB**. The app defaults to **http://100.120.253.83:8080** unless a different address has been saved. Running the SocialServer scheme in Xcode uses the same defaults. `serve` is optional; override individual settings with `--data`, `--host`, `--port`, or `--upload-mib`. For example, `swift run social-server --data "$PWD/.local-data" --host 127.0.0.1 --port 8081` uses a separate development store and port. Use `social-server --help` to display usage without starting the server. The `backup` and `reset-key` commands require an explicit `--data` path; `remove-user` also supports the default store.
+With no arguments, the server listens on `100.120.253.83:8080`, stores data in `~/Library/Application Support/SocialServer`, and accepts uploads up to 64 MiB. The app defaults to `http://100.120.253.83:8080` unless a different address has been saved. Running the SocialServer scheme in Xcode uses the same defaults. `serve` is optional; override individual settings with `--data`, `--host`, `--port`, or `--upload-mib`. Use `social-server --help` to display usage without starting the server. The `backup` and `reset-key` commands require an explicit `--data` path.
 
-For loopback testing in the iOS simulator, start the server with `--host 127.0.0.1` and use `http://127.0.0.1:8080` in the app. HTTP is enabled for both local and remote server addresses. Other devices can connect directly to the Mac’s Tailscale IP on port 8080, or through Tailscale Serve below. HTTPS addresses remain supported when configured. Usernames are immutable and contain 3–30 lowercase ASCII letters, digits, or underscores. The client saves the signing key in non-synchronizing, device-only Keychain storage **before** registering. Preserve the app installation or copy its account key before deleting it.
+For loopback testing in the iOS simulator, start the server with `--host 127.0.0.1` and use `http://127.0.0.1:8080` in the app. HTTP is enabled for both local and remote server addresses. Other devices can connect directly to the Mac’s Tailscale IP on port `8080`, or through Tailscale Serve below. HTTPS addresses remain supported when configured. Usernames are immutable and contain 3–30 lowercase ASCII letters, digits, or underscores. The client saves the signing key in non-synchronizing, device-only Keychain storage before registering. Preserve the app installation or copy its account key before deleting it.
 
-If registration reports a TLS error, check the scheme and port. The backend on port 8080 speaks HTTP. For the default server, use `http://100.120.253.83:8080`. For a server explicitly bound to loopback, use `http://127.0.0.1:8080`; HTTPS to the HTTP port fails during the TLS handshake. On another device, use the Mac’s Tailscale IP with port 8080 when binding directly, or the address exposed by Tailscale Serve. Set the address in the welcome screen’s **Server** section and choose **Save server URL** before creating or importing an account. After a failed registration, correct and save the address there, then choose **Retry registration**. The app preserves the saved signing key when correcting this address. There is no need to delete the app or its Keychain item.
+If registration reports a TLS error, check the scheme and port. The backend on port `8080` speaks HTTP. For the default server, use `http://100.120.253.83:8080`. For a server explicitly bound to loopback, use `http://127.0.0.1:8080`; HTTPS to the HTTP port fails during the TLS handshake. On another device, use the Mac’s Tailscale IP with port `8080` when binding directly, or the address exposed by Tailscale Serve. Set the address in the welcome screen’s Server section and choose Save server URL before creating or importing an account. After a failed registration, correct and save the address there, then choose Retry registration. The app preserves the saved signing key when correcting this address. There is no need to delete the app or its Keychain item.
 
 ## HTTP and sharing
 
@@ -39,7 +39,7 @@ tailscale serve status
 swift run -c release social-server serve --data "$HOME/Library/Application Support/SocialServer" --host 127.0.0.1
 ```
 
-Use the exact HTTP origin printed by `tailscale serve status`. The app currently allows HTTP through its App Transport Security configuration (`NSAllowsArbitraryLoads`). The server URL is a client connection setting, independent of usernames and signing keys. Clients may use different reachable addresses for the same server. The backend defaults to **100.120.253.83:8080**; `--host` and `--port` can change this. It trusts no identity headers from the proxy. The Mac must stay awake and connected for friends to access it. Tailscale Serve is private to the tailnet; do not enable Funnel.
+Use the exact HTTP origin printed by `tailscale serve status`. The app currently allows HTTP through its App Transport Security configuration (`NSAllowsArbitraryLoads`). The server URL is a client connection setting, independent of usernames and signing keys. Clients may use different reachable addresses for the same server. The backend defaults to **100.120.253.83:8080**; `--host` and `--port` can change this. It trusts no identity headers from the proxy. Tailscale Serve is private to the tailnet; do not enable Funnel.
 
 Share the server machine with friends using Tailscale machine sharing, or invite them into your tailnet. Each client must accept the share and connect Tailscale. Replace any permissive/default allow-all access policy with narrowly scoped grants. For example, merge this into your tailnet policy using the actual identities and machine address:
 
@@ -67,8 +67,6 @@ Account → **Server** → **Save server URL** changes the address at any time w
 
 Account → **Remove account** clears the server setting, all saved account keys (including any older recovery key), drafts, cached posts, images, and session credentials from this device, then returns to the welcome screen. Removal works offline and leaves the server account and its content intact. Copy and save the account key before removing it if you want to sign in again.
 
-For help recovering an account, email [poed@me.com](mailto:poed@me.com). The Account and welcome screens include this contact link.
-
 An administrator can still replace a verified member's public key using the command-line tool. Stop the server, then:
 
 ```sh
@@ -83,9 +81,9 @@ Choose one image through Photos or Files. The app normalizes orientation, strips
 
 An authenticated upload returns an owner-bound ID valid for one hour. Publishing consumes it only after both image files exist. A client-generated post ID and a frozen request make response-loss retries idempotent. A failed draft remains on disk; reopen New post and retry. After an ambiguous publish response the draft's image and caption are locked until publication is resolved. Pending uploads expire; startup and five-minute cleanup remove expired, interrupted, and orphaned image files.
 
-Feed includes your own posts and followed members, newest first. Other members' profiles and posts are visible to all authenticated members. Likes and follows are idempotent, update optimistically, and roll back on failure. Only an author can delete a post. Captions allow 2,200 characters.
+Feed includes your own posts and followed members, newest first. Other members' profiles and posts are visible to all authenticated members. Likes and follows are idempotent, update optimistically, and roll back on failure. Only an author can delete a post. Captions allow 1024 characters.
 
-The separate client SwiftData cache holds up to **128 feed posts per server/account**, shown before network refresh. Viewed images use a disk LRU cache capped at **512 MiB total**, with keys scoped to server/account. Uncached images show a placeholder offline. Profile pages and the directory require connectivity. The app refreshes on foreground entry. Tap the already selected Feed, People, or Profile tab to reload its content; People keeps the current search query. Feeds and profiles paginate while scrolling. Tap a photo for a zoomable viewer; tall images scroll vertically. Rendering downsamples images to limit memory use.
+The separate client SwiftData cache holds up to **128 feed posts**, shown before network refresh. Viewed images use a disk LRU cache capped at **512 MiB total**, with keys scoped to server/account. Uncached images show a placeholder offline. Profile pages and the directory require connectivity. The app refreshes on foreground entry. Tap the already selected Feed, People, or Profile tab to reload its content; People keeps the current search query. Feeds and profiles paginate while scrolling. Tap a photo for a zoomable viewer; tall images scroll vertically. Rendering downsamples images to limit memory use.
 
 ## Operations, backups, and restoration
 
@@ -116,13 +114,3 @@ social-server backup --data /path/to/SocialData --to /path/to/new-backup-directo
 Backup copies the complete stopped store, including SQLite WAL/SHM sidecars and image files, through a temporary directory, then atomically renames it. The destination must be new and outside the data directory. Backups contain member content and public keys; protect them like the original data.
 
 To restore, stop/unload the server, rename the current data directory as a rollback copy, copy the **entire** backup into its place, set permissions so only the server user can access it (`chmod -R go-rwx /path/to/SocialData`), and restart the server. Do not cherry-pick only `Social.store`; WAL files can contain committed changes. Verify sign-in, a full image, and a thumbnail before deleting the rollback copy. Client signing keys are stored on devices and are not part of server backups.
-
-## Validation
-
-Run `Scripts/check.sh` to execute Swift Testing suites and compile both Xcode schemes. Test coverage includes challenge tampering/expiry/replay, session expiration/restart, recovery, authorization, duplicate mutations, lost-response post retries, tied timestamp pagination, image orientation/bounds/metadata/malformed inputs, upload cleanup, real disk reopening and restoration, exclusive locks, HTTP JSON errors and body limits, key export parsing, cache pruning, eviction, and account separation.
-
-`docs/DEVICE-TESTING.md` records automated checks and the remaining physical-device acceptance steps. This repository does not install a LaunchAgent, change Tailscale policy, publish a service, or use your personal accounts automatically.
-
-The project uses the same folder synchronization as PG and Paint. Add Swift files anywhere under `Social/` and Xcode includes them in the app automatically. No project generation is required. The `SocialServer` target tracks `Server/Sources/SocialServer/` the same way.
-
-App files are organized into `Social/Model`, `Social/View`, and `Social/Utility`, with one view per file. `Social/Utility/Colors.swift` defines opaque sRGB integer literals in `0xRRGGBB` form and the shared palette. Client services remain in `Client/Core`, shared API types in `Shared`, and server code in `Server`. Swift files use tabs and one statement per line; `.swift-format` records the formatting settings.
