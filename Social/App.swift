@@ -16,20 +16,7 @@ struct SocialApp: App {
 						Task { await model.refresh() }
 					}
 				}
-				.alert(
-					"Unable to complete",
-					isPresented: Binding(
-						get: { model.error != nil },
-						set: {
-							if !$0 {
-								model.error = nil
-							}
-						})
-				) {
-					Button("OK") { model.error = nil }
-				} message: {
-					Text(model.error ?? "")
-				}
+				.onOpenURL { model.handleOpenURL($0) }
 		}
 	}
 }

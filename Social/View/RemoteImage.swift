@@ -39,6 +39,9 @@ struct RemoteImage: View {
 					.value
 				if let decoded {
 					image = UIImage(cgImage: decoded)
+				} else {
+					model.errorLog.record(
+						"Could not decode the image.", during: thumbnail ? "Show thumbnail" : "Show photo")
 				}
 			}
 			loaded = true

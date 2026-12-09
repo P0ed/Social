@@ -41,7 +41,16 @@ struct ProfileView: View {
 		.navigationTitle(own ? "Profile" : "\(member.username)").navigationBarTitleDisplayMode(.inline)
 		.toolbar {
 			if own {
-				Button("Account", systemImage: "key") { settings = true }
+				ToolbarItemGroup(placement: .topBarTrailing) {
+					if model.debugModeEnabled {
+						NavigationLink {
+							LogsView(log: model.errorLog)
+						} label: {
+							Label("Logs", systemImage: "doc.text")
+						}
+					}
+					Button("Account", systemImage: "key") { settings = true }
+				}
 			}
 		}
 		.task { await load(reset: true) }
@@ -152,7 +161,7 @@ struct ProfileView: View {
 			cursor = page.nextCursor
 		} catch {
 			guard model.api === api else { return }
-			model.error = error.localizedDescription
+			model.errorLog.record(error, during: "Load profile")
 		}
 	}
 }

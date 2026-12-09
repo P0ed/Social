@@ -17,16 +17,12 @@ struct ComposerView: View {
 		@Bindable var model = model
 		NavigationStack {
 			Form {
-				if let error = model.error {
-					Text(error).foregroundStyle(.red)
-				}
 				Section {
 					image
 				}
 				Section {
 					TextEditor(text: $model.draft.caption).frame(minHeight: 100)
 						.disabled(model.draft.submitted != nil || model.busy)
-
 				} header: {
 					Text("Caption (optional)")
 				} footer: {
@@ -50,7 +46,7 @@ struct ComposerView: View {
 							try await prepare(data)
 						}
 					} catch {
-						model.error = error.localizedDescription
+						model.errorLog.record(error, during: "Prepare photo from Photos")
 					}
 				}
 			}
@@ -77,7 +73,7 @@ struct ComposerView: View {
 							.value
 						try await prepare(data)
 					} catch {
-						model.error = error.localizedDescription
+						model.errorLog.record(error, during: "Prepare photo from Files")
 					}
 				}
 			}
@@ -145,6 +141,8 @@ struct ComposerView: View {
 		let image = await Task.detached { MediaPreparation.downsample(data, edge: 800) }.value
 		if let image {
 			preview = UIImage(cgImage: image)
+		} else {
+			model.errorLog.record("Could not decode the draft image.", during: "Load draft preview")
 		}
 	}
 }

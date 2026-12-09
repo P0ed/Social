@@ -114,7 +114,7 @@ struct PostCard: View {
 		let data = await model.image(post, thumbnail: false)
 		guard namespace == model.namespace else { return }
 		guard let data else {
-			model.error = "Could not load this photo to share. Try again when you’re online."
+			model.errorLog.record("Could not load the photo.", during: "Share post")
 			return
 		}
 		do {
@@ -123,7 +123,7 @@ struct PostCard: View {
 			try data.write(to: imageURL, options: .atomic)
 			sharedPost = SharedPost(imageURL: imageURL)
 		} catch {
-			model.error = error.localizedDescription
+			model.errorLog.record(error, during: "Share post")
 		}
 	}
 

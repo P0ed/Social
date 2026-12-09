@@ -17,10 +17,11 @@ struct PostDetail: View {
 		}
 		.navigationTitle("Post").navigationBarTitleDisplayMode(.inline)
 		.task {
-			if let api = model.api {
-				if let latest: Post = try? await api.request("/v1/posts/\(post.id)") {
-					post = latest
-				}
+			guard let api = model.api else { return }
+			do {
+				post = try await api.request("/v1/posts/\(post.id)")
+			} catch {
+				model.errorLog.record(error, during: "Load post")
 			}
 		}
 	}

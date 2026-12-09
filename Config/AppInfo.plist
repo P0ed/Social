@@ -3,4 +3,12 @@
 <plist version="1.0"><dict>
     <key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/></dict>
     <key>NSLocalNetworkUsageDescription</key><string>Connect to your private Social server for local device testing.</string>
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleTypeRole</key><string>Editor</string>
+            <key>CFBundleURLName</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+            <key>CFBundleURLSchemes</key><array><string>social</string></array>
+        </dict>
+    </array>
 </dict></plist>

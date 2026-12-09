@@ -6,14 +6,16 @@ import SocialClientCore
 
 @MainActor @Observable
 final class AppModel {
+	private static let debugModeKey = "debugMode"
+
 	var identity: AccountExport?
 	private(set) var serverURL = ServerSettings.load()
+	private(set) var debugModeEnabled = UserDefaults.standard.bool(forKey: AppModel.debugModeKey)
 	var me: Member?
 	var feed: [Post] = []
 	var people: [Member] = []
 	var stale = true
 	var status = "Loading saved posts…"
-	var error: String?
 	var busy = false
 	var removingAccount = false
 	var loadingFeed = false
@@ -23,6 +25,7 @@ final class AppModel {
 	var feedCache: FeedCache?
 	var imageCache: ImageCache?
 	var draft = Draft()
+	let errorLog: ErrorLog
 
 	private var cursor: String?
 	private var generation = UUID()
@@ -40,6 +43,7 @@ final class AppModel {
 	init() {
 		files = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
 			.appendingPathComponent("Social", isDirectory: true)
+		errorLog = ErrorLog(directory: files)
 		do {
 			feedCache = try FeedCache(directory: files.appendingPathComponent("feed"))
 			imageCache = try ImageCache(directory: files.appendingPathComponent("images"))
@@ -52,8 +56,14 @@ final class AppModel {
 				loadDraft()
 			}
 		} catch {
-			self.error = error.localizedDescription
+			errorLog.record(error, during: "Initialize app")
 		}
+	}
+
+	func handleOpenURL(_ url: URL) {
+		guard ["social://debug", "social://debug/"].contains(url.absoluteString.lowercased()) else { return }
+		UserDefaults.standard.set(true, forKey: Self.debugModeKey)
+		debugModeEnabled = true
 	}
 
 	var namespace: String? {
@@ -73,28 +83,36 @@ final class AppModel {
 			try FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
 			try Wire.encoder().encode(draft).write(to: draftURL, options: [.atomic, .completeFileProtectionUnlessOpen])
 		} catch {
-			self.error = "Could not save your draft: \(error.localizedDescription)"
+			errorLog.record(error, during: "Save draft")
 		}
 	}
 
 	private func loadDraft() {
-		if let draftURL, let data = try? Data(contentsOf: draftURL),
-			let saved = try? Wire.decoder().decode(Draft.self, from: data)
-		{
-			draft = saved
-		} else {
-			draft = Draft()
+		draft = Draft()
+		guard let draftURL else { return }
+		do {
+			draft = try Wire.decoder().decode(Draft.self, from: Data(contentsOf: draftURL))
+		} catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+			// No saved draft yet.
+		} catch {
+			errorLog.record(error, during: "Load draft")
 		}
 	}
 
 	func start() async {
 		let generation = self.generation
-		if let namespace, let cached = try? await feedCache?.load(namespace: namespace), generation == self.generation {
-			feed = cached.posts
-			stale = true
-			status =
-				cached.loadedAt.map { "Saved \($0.formatted(date: .abbreviated, time: .shortened)) · refreshing…" }
-				?? "Refreshing…"
+		do {
+			if let namespace, let cached = try await feedCache?.load(namespace: namespace),
+				generation == self.generation
+			{
+				feed = cached.posts
+				stale = true
+				status =
+					cached.loadedAt.map { "Saved \($0.formatted(date: .abbreviated, time: .shortened)) · refreshing…" }
+					?? "Refreshing…"
+			}
+		} catch {
+			errorLog.record(error, during: "Load feed cache")
 		}
 		guard api != nil else { return }
 		await refresh()
@@ -103,7 +121,6 @@ final class AppModel {
 	func register(username: String) async {
 		guard !busy else { return }
 		busy = true
-		error = nil
 		defer { busy = false }
 		do {
 			_ = try Wire.origin(serverURL)
@@ -113,26 +130,24 @@ final class AppModel {
 			try await install(new, session: nil)
 			try await finishRegistration()
 		} catch {
-			self.error = error.localizedDescription
+			errorLog.record(error, during: "Register account")
 		}
 	}
 
 	func retryRegistration() async {
 		guard !busy else { return }
 		busy = true
-		error = nil
 		defer { busy = false }
 		do {
 			try await finishRegistration()
 		} catch {
-			self.error = error.localizedDescription
+			errorLog.record(error, during: "Retry registration")
 		}
 	}
 
 	func changeServerURL(_ address: String) async {
 		guard !busy else { return }
 		busy = true
-		error = nil
 		defer { busy = false }
 		do {
 			let server = try Wire.origin(address)
@@ -157,7 +172,7 @@ final class AppModel {
 				Task { await start() }
 			}
 		} catch {
-			self.error = error.localizedDescription
+			errorLog.record(error, during: "Change server URL")
 		}
 	}
 
@@ -188,7 +203,6 @@ final class AppModel {
 	func changePendingUsername(_ username: String) async {
 		guard pendingNameConflict, let identity, identity.accountID == nil, !busy else { return }
 		busy = true
-		error = nil
 		defer { busy = false }
 		do {
 			guard Limits.validUsername(username) else {
@@ -200,14 +214,13 @@ final class AppModel {
 			try await install(updated, session: nil)
 			try await finishRegistration()
 		} catch {
-			self.error = error.localizedDescription
+			errorLog.record(error, during: "Change pending username")
 		}
 	}
 
-	func importKey(_ text: String) async {
-		guard !busy else { return }
+	func importKey(_ text: String) async -> Bool {
+		guard !busy else { return false }
 		busy = true
-		error = nil
 		defer { busy = false }
 		do {
 			let incoming = try AccountExport.parse(text)
@@ -220,8 +233,10 @@ final class AppModel {
 			try IdentityVault.save(ready)
 			try await install(ready, session: session)
 			await start()
+			return true
 		} catch {
-			self.error = error.localizedDescription
+			errorLog.record(error, during: "Import account key")
+			return false
 		}
 	}
 
@@ -247,7 +262,6 @@ final class AppModel {
 		guard !busy, identity != nil else { return false }
 		busy = true
 		removingAccount = true
-		error = nil
 		defer {
 			busy = false
 			removingAccount = false
@@ -289,11 +303,14 @@ final class AppModel {
 			status = "Loading saved posts…"
 			return true
 		} catch {
+			errorLog.record(error, during: "Remove account from device")
 			if let identity {
-				api = try? APIClient(server: serverURL, identity: identity)
+				do {
+					api = try APIClient(server: serverURL, identity: identity)
+				} catch {
+					errorLog.record(error, during: "Restore connection after account removal failed")
+				}
 			}
-			self.error =
-				"Could not clear all data from this device. Try removing the account again. \(error.localizedDescription)"
 			return false
 		}
 	}
@@ -318,13 +335,12 @@ final class AppModel {
 			hasMore = cursor != nil
 			stale = false
 			status = "Up to date"
-			if let namespace {
-				try? await feedCache?.save(feed, namespace: namespace)
-			}
+			await saveFeedToCache()
 		} catch {
 			guard generation == self.generation else { return }
 			stale = true
 			status = "Offline or unavailable · showing saved posts"
+			errorLog.record(error, during: "Refresh feed")
 		}
 	}
 
@@ -348,13 +364,20 @@ final class AppModel {
 			self.cursor = result.nextCursor
 			hasMore = self.cursor != nil
 			stale = false
-			if let namespace {
-				try? await feedCache?.save(feed, namespace: namespace)
-			}
+			await saveFeedToCache()
 		} catch {
 			if generation == self.generation {
-				self.error = error.localizedDescription
+				errorLog.record(error, during: "Load more posts")
 			}
+		}
+	}
+
+	private func saveFeedToCache() async {
+		guard let namespace else { return }
+		do {
+			try await feedCache?.save(feed, namespace: namespace)
+		} catch {
+			errorLog.record(error, during: "Save feed cache")
 		}
 	}
 
@@ -370,7 +393,7 @@ final class AppModel {
 			people = result
 		} catch {
 			if generation == self.generation, !Task.isCancelled {
-				self.error = error.localizedDescription
+				errorLog.record(error, during: "Search people")
 			}
 		}
 	}
@@ -397,7 +420,7 @@ final class AppModel {
 		} catch {
 			guard generation == self.generation else { return }
 			updateMember(member)
-			self.error = error.localizedDescription
+			errorLog.record(error, during: optimistic.isFollowing ? "Follow account" : "Unfollow account")
 		}
 	}
 
@@ -428,14 +451,12 @@ final class AppModel {
 				"/v1/posts/\(post.id)/like", method: optimistic.isLiked ? "PUT" : "DELETE")
 			guard generation == self.generation else { return post }
 			updatePost(updated)
-			if let namespace {
-				try? await feedCache?.save(feed, namespace: namespace)
-			}
+			await saveFeedToCache()
 			return updated
 		} catch {
 			guard generation == self.generation else { return post }
 			updatePost(post)
-			self.error = error.localizedDescription
+			errorLog.record(error, during: optimistic.isLiked ? "Like post" : "Unlike post")
 			return post
 		}
 	}
@@ -453,13 +474,11 @@ final class AppModel {
 			let _: Empty = try await api.request("/v1/posts/\(post.id)", method: "DELETE")
 			guard generation == self.generation else { return false }
 			feed.removeAll { $0.id == post.id }
-			if let namespace {
-				try? await feedCache?.save(feed, namespace: namespace)
-			}
+			await saveFeedToCache()
 			return true
 		} catch {
 			guard generation == self.generation else { return false }
-			self.error = error.localizedDescription
+			errorLog.record(error, during: "Delete post")
 			return false
 		}
 	}
@@ -491,11 +510,11 @@ final class AppModel {
 			draft.upload = nil
 			draft.submitted = nil
 			saveDraft()
-			self.error = e.localizedDescription
+			errorLog.record(e, during: "Publish post")
 			return false
 		} catch {
 			saveDraft()
-			self.error = error.localizedDescription
+			errorLog.record(error, during: "Publish post")
 			return false
 		}
 	}
@@ -504,17 +523,28 @@ final class AppModel {
 		guard let namespace, let api else { return nil }
 		let generation = self.generation
 		let path = "/v1/posts/\(post.id)/\(thumbnail ? "thumbnail" : "image")"
-		if let data = try? await imageCache?.read(namespace: namespace, path: path) {
-			guard generation == self.generation else { return nil }
-			return data
+		do {
+			if let data = try await imageCache?.read(namespace: namespace, path: path) {
+				guard generation == self.generation else { return nil }
+				return data
+			}
+		} catch {
+			errorLog.record(error, during: "Read image cache")
 		}
 		do {
 			let data = try await api.jpeg(path)
 			guard generation == self.generation else { return nil }
-			try? await imageCache?.save(data, namespace: namespace, path: path)
+			do {
+				try await imageCache?.save(data, namespace: namespace, path: path)
+			} catch {
+				errorLog.record(error, during: "Save image cache")
+			}
 			guard generation == self.generation else { return nil }
 			return data
 		} catch {
+			if generation == self.generation {
+				errorLog.record(error, during: thumbnail ? "Download thumbnail" : "Download photo")
+			}
 			return nil
 		}
 	}

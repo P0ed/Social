@@ -21,7 +21,7 @@ struct AccountKeyControls: View {
 					copied = false
 				}
 			} catch {
-				model.error = error.localizedDescription
+				model.errorLog.record(error, during: "Copy account key")
 			}
 		}
 		.font(.caption).foregroundStyle(.secondary)
