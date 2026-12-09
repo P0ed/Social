@@ -18,48 +18,25 @@ struct ProfileView: View {
 	var body: some View {
 		ScrollView {
 			LazyVStack(alignment: .leading, spacing: 20) {
-				Text("\(shown.username)")
-					.font(.title.bold())
-				Text("\(shown.postCount) posts · \(shown.followers) followers · \(shown.following) following")
-					.foregroundStyle(.secondary)
-
-				if !own && member.id != model.me?.id {
-					Button(shown.isFollowing ? "Unfollow" : "Follow") {
-						Task {
-							let previous = shown
-							var optimistic = previous
-							optimistic.isFollowing.toggle()
-							optimistic.followers += optimistic.isFollowing ? 1 : -1
-							current = optimistic
-							await model.follow(previous)
-							current = model.people.first { $0.id == member.id } ?? previous
-							await load(reset: true)
-						}
+				header
+					.padding(.horizontal)
+					.frame(maxWidth: 900, alignment: .leading)
+					.frame(maxWidth: .infinity)
+				photoGrid
+				Group {
+					if cursor != nil {
+						Button("Load more") { Task { await load(reset: false) } }.disabled(loading)
+							.task { await load(reset: false) }
 					}
-					.buttonStyle(.borderedProminent)
-				}
-				if posts.isEmpty && !loading {
-					ContentUnavailableView("No posts yet", systemImage: "photo.on.rectangle")
-				}
-				LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 4)], spacing: 4) {
-					ForEach(posts) { post in
-						NavigationLink {
-							PostDetail(post: post)
-						} label: {
-							RemoteImage(post: post, thumbnail: true).frame(height: 160).clipped()
-						}
-						.buttonStyle(.plain)
+					if loading {
+						ProgressView()
 					}
 				}
-				if cursor != nil {
-					Button("Load more") { Task { await load(reset: false) } }.disabled(loading)
-						.task { await load(reset: false) }
-				}
-				if loading {
-					ProgressView()
-				}
+				.padding(.horizontal)
+				.frame(maxWidth: 900, alignment: .leading)
+				.frame(maxWidth: .infinity)
 			}
-			.padding().frame(maxWidth: 900).frame(maxWidth: .infinity)
+			.padding(.vertical)
 		}
 		.navigationTitle(own ? "Profile" : "\(member.username)").navigationBarTitleDisplayMode(.inline)
 		.toolbar {
@@ -93,6 +70,55 @@ struct ProfileView: View {
 				.navigationTitle("Account").toolbar { Button("Done") { settings = false } }
 				.sheet(isPresented: $importing) { ImportKeyView() }
 				.interactiveDismissDisabled(model.busy)
+			}
+		}
+	}
+
+	private var header: some View {
+		VStack(alignment: .leading, spacing: 20) {
+			Text("\(shown.username)")
+				.font(.title.bold())
+			Text("\(shown.postCount) posts · \(shown.followers) followers · \(shown.following) following")
+				.foregroundStyle(.secondary)
+
+			if !own && member.id != model.me?.id {
+				Button(shown.isFollowing ? "Unfollow" : "Follow") {
+					Task {
+						let previous = shown
+						var optimistic = previous
+						optimistic.isFollowing.toggle()
+						optimistic.followers += optimistic.isFollowing ? 1 : -1
+						current = optimistic
+						await model.follow(previous)
+						current = model.people.first { $0.id == member.id } ?? previous
+						await load(reset: true)
+					}
+				}
+				.buttonStyle(.borderedProminent)
+			}
+			if posts.isEmpty && !loading {
+				ContentUnavailableView("No posts yet", systemImage: "photo.on.rectangle")
+			}
+		}
+		.frame(maxWidth: .infinity, alignment: .leading)
+	}
+
+	private var photoGrid: some View {
+		let columns = Array(repeating: GridItem(.flexible(minimum: 0), spacing: 0), count: 3)
+		return LazyVGrid(columns: columns, spacing: 0) {
+			ForEach(posts) { post in
+				NavigationLink {
+					PostDetail(post: post)
+				} label: {
+					Color.clear
+						.aspectRatio(1, contentMode: .fit)
+						.overlay {
+							RemoteImage(post: post, thumbnail: true, contentMode: .fill)
+						}
+						.clipped()
+						.contentShape(Rectangle())
+				}
+				.buttonStyle(.plain)
 			}
 		}
 	}

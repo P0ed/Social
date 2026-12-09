@@ -3,7 +3,7 @@ import Foundation
 public enum ServerDefaults {
 	public static let host = "100.120.253.83"
 	public static let port = 8080
-	public static let url = "http://\(host):\(port)"
+	public static let url = "https://mbp.tail7e3f4e.ts.net"
 }
 
 public enum Limits {

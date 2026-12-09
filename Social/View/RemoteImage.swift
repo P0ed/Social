@@ -9,13 +9,14 @@ struct RemoteImage: View {
 	@Environment(AppModel.self) private var model
 	let post: Post
 	let thumbnail: Bool
+	var contentMode: ContentMode = .fit
 	@State private var image: UIImage?
 	@State private var loaded = false
 
 	var body: some View {
 		Group {
 			if let image {
-				Image(uiImage: image).resizable().scaledToFit()
+				Image(uiImage: image).resizable().aspectRatio(contentMode: contentMode)
 			} else {
 				ZStack {
 					Color.secondary.opacity(0.08)

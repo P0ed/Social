@@ -32,8 +32,10 @@ import Common
 		let exported = try identity.text()
 		let json = try #require(JSONSerialization.jsonObject(with: Wire.encoder().encode(identity)) as? [String: Any])
 		#expect(json["server"] == nil)
-		#expect(ServerSettings.load(defaults: defaults) == "http://100.120.253.83:8080")
-		for address in ["HTTP://SOCIAL.test:8080/", "http://192.168.1.10:8080", "http://social.local:8080"] {
+		#expect(ServerSettings.load(defaults: defaults) == "https://mbp.tail7e3f4e.ts.net")
+		for address in [
+			"http://100.120.253.83:8080", "HTTP://SOCIAL.test:8080/", "http://192.168.1.10:8080", "http://social.local:8080",
+		] {
 			let saved = try ServerSettings.save(address, defaults: defaults)
 			#expect(ServerSettings.load(defaults: defaults) == saved)
 			#expect(try identity.text() == exported)
@@ -48,7 +50,7 @@ import Common
 		}
 		#expect(ServerSettings.load(defaults: defaults) == "http://social.local:8080")
 		ServerSettings.remove(defaults: defaults)
-		#expect(ServerSettings.load(defaults: defaults) == "http://100.120.253.83:8080")
+		#expect(ServerSettings.load(defaults: defaults) == "https://mbp.tail7e3f4e.ts.net")
 	}
 
 	@Test func connectionRefusedExplainsTheMissingServerPort() async throws {
