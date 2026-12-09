@@ -19,7 +19,10 @@ struct PeopleView: View {
 					ProfileView(member: member)
 				} label: {
 					Label("\(member.username)", systemImage: "person.crop.circle")
+						.frame(maxWidth: .infinity, alignment: .leading)
+						.contentShape(Rectangle())
 				}
+				.navigationLinkIndicatorVisibility(.hidden)
 				if member.id != model.me?.id {
 					Button(member.isFollowing ? "Following" : "Follow") { Task { await model.follow(member) } }
 						.buttonStyle(.bordered)
