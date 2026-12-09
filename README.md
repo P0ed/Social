@@ -1,6 +1,6 @@
 # Social
 
-A small private social network for iOS 27 and Apple silicon Macs running macOS 27. A macOS executable hosts the API and a versioned SwiftData store. Registration is open to anyone who can reach the server, up to 128 accounts.
+A small private social network with an app for iOS 26 and later and a server for Apple silicon Macs running macOS 27. The server hosts the API and a versioned SwiftData store. Registration is open to anyone who can reach the server, up to 128 accounts.
 
 ## Build and run
 

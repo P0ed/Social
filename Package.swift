@@ -5,7 +5,7 @@ let common: Target.Dependency = .product(name: "Common", package: "Common")
 
 let package = Package(
 	name: "Social",
-	platforms: [.macOS("27.0"), .iOS("27.0")],
+	platforms: [.macOS("27.0"), .iOS("26.0")],
 	products: [
 		.library(name: "SocialServerCore", targets: ["SocialServerCore"]),
 		.library(name: "SocialClientCore", targets: ["SocialClientCore"]),
