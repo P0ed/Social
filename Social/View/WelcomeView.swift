@@ -10,15 +10,9 @@ struct WelcomeView: View {
 	var body: some View {
 		NavigationStack {
 			Form {
-				Section("Server") {
-					Image(systemName: "star.fill").font(.system(size: 64))
-						.foregroundStyle(.socialistRed).frame(maxWidth: .infinity).padding()
-
-					ServerControls()
-				}
-
 				if let identity = model.identity {
 					Section("Finish creating \(identity.username)") {
+						star
 						Text(
 							"Your account key has been saved on this device. Retry to finish connecting, or import an existing account."
 						)
@@ -36,6 +30,7 @@ struct WelcomeView: View {
 					}
 				} else {
 					Section("Create an account") {
+						star
 						TextField("Username", text: $username).textInputAutocapitalization(.never)
 							.autocorrectionDisabled()
 						Text("3–30 lowercase letters, digits, or underscores. Your username is permanent.")
@@ -51,11 +46,19 @@ struct WelcomeView: View {
 					Text("For help recovering your account, email [poed@me.com](mailto:poed@me.com).")
 						.font(.caption).foregroundStyle(.secondary)
 				}
+				Section("Server") {
+					ServerControls()
+				}
 				if model.busy {
 					ProgressView("Connecting…")
 				}
 			}
 			.navigationTitle("Social").sheet(isPresented: $importing) { ImportKeyView() }
 		}
+	}
+
+	private var star: some View {
+		Image(systemName: "star.fill").font(.system(size: 64))
+			.foregroundStyle(.socialistRed).frame(maxWidth: .infinity).padding()
 	}
 }
