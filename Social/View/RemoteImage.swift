@@ -16,7 +16,14 @@ struct RemoteImage: View {
 	var body: some View {
 		Group {
 			if let image {
-				Image(uiImage: image).resizable().aspectRatio(contentMode: contentMode)
+				if thumbnail {
+					Image(uiImage: image).resizable().aspectRatio(contentMode: contentMode)
+				} else {
+					PinchZoomPhoto(image: image)
+						.aspectRatio(image.size, contentMode: contentMode)
+						.accessibilityElement(children: .ignore)
+						.accessibilityAddTraits(.isImage)
+				}
 			} else {
 				ZStack {
 					Color.secondary.opacity(0.08)

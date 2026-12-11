@@ -83,7 +83,7 @@ An authenticated upload returns an owner-bound ID valid for one hour. Publishing
 
 Feed includes your own posts and followed members, newest first. Other members' profiles and posts are visible to all authenticated members. Likes and follows are idempotent, update optimistically, and roll back on failure. Only an author can delete a post. Captions allow 1024 characters.
 
-The separate client SwiftData cache holds up to **128 feed posts**, shown before network refresh. Viewed images use a disk LRU cache capped at **512 MiB total**, with keys scoped to server/account. Uncached images show a placeholder offline. Profile pages and the directory require connectivity. The app refreshes on foreground entry. Tap the already selected Feed, People, or Profile tab to reload its content; People keeps the current search query. Feeds and profiles paginate while scrolling. Tap a photo for a zoomable viewer; tall images scroll vertically. Rendering downsamples images to limit memory use.
+The separate client SwiftData cache holds up to **128 feed posts**, shown before network refresh. Viewed images use a disk LRU cache capped at **512 MiB total**, with keys scoped to server/account. Uncached images show a placeholder offline. Profile pages and the directory require connectivity. The app refreshes on foreground entry. Tap the already selected Feed, People, or Profile tab to reload its content; People keeps the current search query. Feeds and profiles paginate while scrolling. Pinch a photo in the feed or post detail to zoom up to 4×. Move both fingers to pan and release to return the photo to its original size. Rendering downsamples images to limit memory use.
 
 ## Operations, backups, and restoration
 
